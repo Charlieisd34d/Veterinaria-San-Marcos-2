@@ -5,7 +5,7 @@ import PlantillaPublica from "../components/templates/PlantillaPublica";
 import { crearRegistroUsuarioDto } from "../dto/usuarioDto";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { registrarUsuario } from "../services/authService";
-import { obtenerSesion } from "../utils/autenticacion";
+import { useSesion } from "../hooks/useSesion";
 
 function PaginaRegistro() {
   const navigate = useNavigate();
@@ -14,7 +14,8 @@ function PaginaRegistro() {
   const [enviando, setEnviando] = useState(false);
   useTituloPagina("Crear cuenta");
 
-  if (obtenerSesion()) return <Navigate to="/iniciar-sesion" replace />;
+  const sesion = useSesion();
+  if (sesion) return <Navigate to="/iniciar-sesion" replace />;
 
   function cambiarCampo(evento) {
     const { name, value } = evento.target;

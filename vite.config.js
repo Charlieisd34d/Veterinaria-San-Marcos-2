@@ -16,6 +16,7 @@ export default defineConfig({
         'dist/**',
         'public/**',
         'src/data/**',
+        'src/test/**',
         'src/**/*.test.{js,jsx,ts,tsx}',
         'src/main.jsx',
       ],

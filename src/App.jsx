@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
 import { CarritoProvider } from "./context/CarritoContext";
 import { CategoriasProvider } from "./context/CategoriasContext";
 import { ClientesProvider } from "./context/ClientesContext";
@@ -26,15 +26,27 @@ import PaginaIniciarSesion from "./pages/PaginaInicioSesion";
 import PaginaRegistro from "./pages/PaginaRegistro";
 import { ComprobanteCitaCliente, ComprobanteSolicitudAdmin } from "./pages/PaginaSolicitudDetalle";
 import PaginaHistorialCitas from "./pages/PaginaHistorialCitas";
-import { useCambiosAlmacenamiento } from "./hooks/useCambiosAlmacenamiento";
-import { estaAutenticado } from "./utils/autenticacion";
+import { useSesion, useVencimientoSesion } from "./hooks/useSesion";
+import { ROLES, tieneRol } from "./utils/permisos";
 
 function RutaAdminProtegida({ children }) {
-  useCambiosAlmacenamiento();
-  return estaAutenticado() ? children : <Navigate to="/iniciar-sesion" replace />;
+  const sesion = useSesion();
+  if (!sesion) return <Navigate to="/iniciar-sesion" replace />;
+  if (!tieneRol(sesion, [ROLES.ADMIN])) {
+    return (
+      <main className="container py-5">
+        <h1>Acceso denegado</h1>
+        <p>Tu cuenta no tiene acceso a la administración.</p>
+        <Link to="/">Volver al inicio</Link>
+      </main>
+    );
+  }
+  return children;
 }
 
 function App() {
+  useVencimientoSesion();
+
   return (
     <CarritoProvider>
       <ProductosProvider>

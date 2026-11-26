@@ -1,8 +1,10 @@
 import { obtenerSesion } from './autenticacion';
+import { ROLES, tieneRol } from './permisos';
 
 export function obtenerClienteCitas() {
-  const usuario = obtenerSesion()?.usuario;
-  if (usuario?.rol !== 'CLIENTE') return null;
+  const sesion = obtenerSesion();
+  if (!tieneRol(sesion, [ROLES.CLIENTE])) return null;
+  const { usuario } = sesion;
 
   const { id } = usuario;
   if (typeof id === 'string' && id.trim()) return usuario;

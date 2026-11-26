@@ -1,3 +1,5 @@
+import { crearTokenPrueba } from "../test/tokenPrueba";
+import { guardarSesion, obtenerSesion } from "../utils/autenticacion";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "./api";
 import { iniciarSesion, registrarAdministrador, registrarUsuario } from "./authService";
@@ -25,6 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   api.defaults.adapter = adapterOriginal;
   responder.mockReset();
+  localStorage.clear();
 });
 
 describe("API de usuarios", () => {
@@ -87,4 +90,19 @@ describe("API de usuarios", () => {
     expect(peticion).toMatchObject({ method: "patch", url: "/usuarios/1/desactivar" });
     expect(peticion.headers.get("Authorization")).toBe(`Bearer ${token}`);
   });
+});
+
+it.each([401, 403])("procesa un %s sin cerrar una sesión nueva por una respuesta anterior", async (status) => {
+  const anterior = crearTokenPrueba(4_000_000_000);
+  const actual = crearTokenPrueba(4_000_000_001);
+  guardarSesion({ token: actual, usuario: { ...usuario, rol: "ADMIN" } });
+  api.defaults.adapter = async (config) => {
+    throw Object.assign(new Error("Acceso rechazado"), { config, response: { status } });
+  };
+
+  await expect(listarUsuarios(anterior)).rejects.toThrow("Acceso rechazado");
+  expect(obtenerSesion()?.token).toBe(actual);
+
+  await expect(listarUsuarios(actual)).rejects.toThrow("Acceso rechazado");
+  expect(obtenerSesion()?.token).toBe(status === 401 ? undefined : actual);
 });

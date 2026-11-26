@@ -6,6 +6,7 @@ import TarjetaServicio from '../components/molecules/TarjetaServicio';
 import datosFormularioCita from '../data/formularioCita.json';
 import serviciosData from '../data/servicios.json';
 import { guardarCita } from '../services/citasService';
+import { CLAVE_SESION } from '../utils/autenticacion';
 import { obtenerClienteCitas } from '../utils/clienteCitas';
 import { useClienteCitas } from '../hooks/useClienteCitas';
 import { useTituloPagina } from '../hooks/useTituloPagina';
@@ -19,7 +20,7 @@ function PaginaServicios() {
 
   useEffect(() => {
     function alCambiarSesion(evento) {
-      if (evento.key !== null && evento.key !== 'admin_autenticado') return;
+      if (evento.key !== null && evento.key !== CLAVE_SESION) return;
       setSolicitud(null);
       setConfirmacion(null);
     }

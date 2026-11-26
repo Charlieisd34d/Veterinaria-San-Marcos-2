@@ -1,3 +1,4 @@
+import { crearTokenPrueba } from "../test/tokenPrueba";
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cerrarSesion, guardarSesion } from '../utils/autenticacion';
 import { guardarCita, obtenerCitas } from './citasService';
@@ -6,7 +7,7 @@ const clave = 'citas_veterinaria_san_marcos';
 const correo = 'contacto@ejemplo.cl';
 
 function iniciarSesion(id, rol = 'CLIENTE') {
-  guardarSesion({ token: 'jwt-de-prueba', usuario: { id, rol, correo } });
+  guardarSesion({ token: crearTokenPrueba(), usuario: { id, rol, correo } });
 }
 
 beforeEach(() => localStorage.clear());

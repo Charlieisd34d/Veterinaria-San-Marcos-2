@@ -1,3 +1,4 @@
+import { crearTokenPrueba } from "../test/tokenPrueba";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "../App";
@@ -52,7 +53,7 @@ it("permite elegir la cantidad desde el catálogo y reintentar el pedido si fall
     expect.objectContaining({ total: 5000, estado: "Pendiente" }),
   );
 
-  guardarSesion({ token: "jwt-prueba", usuario: { rol: "ADMIN" } });
+  guardarSesion({ token: crearTokenPrueba(), usuario: { rol: "ADMIN" } });
   abrir("/admin/solicitudes");
   const fila = screen.getByText("Pedido Tienda: Alimento de prueba (x2)").closest("tr");
   fireEvent.click(within(fila).getByRole("button", { name: "Ver comprobante" }));

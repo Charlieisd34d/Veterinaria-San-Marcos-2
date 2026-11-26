@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import PlantillaAdmin from "../components/templates/PlantillaAdmin";
 import SeccionCrud from "../components/organisms/SeccionCrud";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { crearActualizacionUsuarioDto, crearRegistroUsuarioDto } from "../dto/usuarioDto";
 import { registrarAdministrador } from "../services/authService";
 import { actualizarUsuario, desactivarUsuario, listarUsuarios } from "../services/usuarioService";
-import { cerrarSesion, obtenerTokenAdmin } from "../utils/autenticacion";
+import { useSesion } from "../hooks/useSesion";
 
 import textos from "../data/admin/textosAdmin.json";
 import config from "../data/admin/usuariosConfig.json";
@@ -22,8 +21,7 @@ function presentarUsuarios(usuarios) {
 }
 
 function PaginaAdminUsuarios() {
-  const navigate = useNavigate();
-  const token = obtenerTokenAdmin();
+  const token = useSesion()?.token;
   const [usuarios, setUsuarios] = useState([]);
   const [editando, setEditando] = useState(null);
   const [mensaje, setMensaje] = useState(null);
@@ -45,12 +43,12 @@ function PaginaAdminUsuarios() {
         setUsuarios(lista);
       } catch (fallo) {
         if (peticion.signal.aborted) return;
-        if (fallo.response?.status === 401) {
-          cerrarSesion();
-          navigate("/iniciar-sesion", { replace: true });
-          return;
-        }
-        setMensaje({ texto: "No se pudo cargar la lista de usuarios.", variante: "danger" });
+        setMensaje({
+          texto: fallo.response?.status === 403
+            ? "Tu cuenta no tiene permiso para consultar los usuarios."
+            : "No se pudo cargar la lista de usuarios.",
+          variante: "danger",
+        });
       } finally {
         if (!peticion.signal.aborted) setCargando(false);
       }
@@ -58,7 +56,7 @@ function PaginaAdminUsuarios() {
 
     cargarUsuarios();
     return () => peticion.abort();
-  }, [navigate, revisionUsuarios, token]);
+  }, [revisionUsuarios, token]);
 
   function abrirFormulario(usuario) {
     setErrorFormulario("");
@@ -66,9 +64,8 @@ function PaginaAdminUsuarios() {
   }
 
   function manejarError(fallo, mostrarError, texto) {
-    if (fallo.response?.status === 401) {
-      cerrarSesion();
-      navigate("/iniciar-sesion", { replace: true });
+    if (fallo.response?.status === 403) {
+      mostrarError("Tu cuenta no tiene permiso para realizar esta operación.");
       return;
     }
     mostrarError(fallo.response?.data?.mensaje ?? texto);

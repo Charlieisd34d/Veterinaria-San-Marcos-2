@@ -1,3 +1,4 @@
+import { crearTokenPrueba } from "../test/tokenPrueba";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { CarritoProvider } from "../context/CarritoContext";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -41,7 +42,7 @@ async function enviarFormulario() {
 describe("inicio de sesión", () => {
   it("usa la sesión anidada de la API para entrar al panel", async () => {
     iniciarSesion.mockResolvedValue({
-      token: "jwt-de-prueba",
+      token: crearTokenPrueba(),
       usuario: { id: 1, correo: "ana@test.cl", rol: "ADMIN" },
     });
 
@@ -54,7 +55,7 @@ describe("inicio de sesión", () => {
   });
 
   it("muestra un error cuando falta usuario en la respuesta", async () => {
-    iniciarSesion.mockResolvedValue({ token: "jwt-de-prueba" });
+    iniciarSesion.mockResolvedValue({ token: crearTokenPrueba() });
 
     abrirRuta();
     await enviarFormulario();
@@ -67,7 +68,7 @@ describe("inicio de sesión", () => {
 it("registra una cuenta pública, inicia sesión como cliente y permite cerrarla", async () => {
   const usuario = { nombre: "Ana", correo: "ana@test.cl", rol: "CLIENTE" };
   registrarUsuario.mockResolvedValue(usuario);
-  iniciarSesion.mockResolvedValue({ token: "jwt-cliente", usuario });
+  iniciarSesion.mockResolvedValue({ token: crearTokenPrueba(), usuario });
   abrirRuta("/registro");
 
   await act(() => {

@@ -1,8 +1,9 @@
+import { crearTokenPrueba } from "../test/tokenPrueba";
 import { beforeEach, describe, expect, it } from "vitest";
 import { guardarSesion, estaAutenticado, cerrarSesion, obtenerTokenAdmin } from "./autenticacion";
 
 const sesion = {
-  token: "jwt-de-prueba",
+  token: crearTokenPrueba(),
   usuario: { id: 1, nombre: "Ana", correo: "ana@veterinaria.cl", rol: "ADMIN" },
 };
 
@@ -30,6 +31,14 @@ describe("autenticación", () => {
   it("ignora una sesión malformada", () => {
     localStorage.setItem("admin_autenticado", "{");
     expect(estaAutenticado()).toBe(false);
+  });
+
+  it("rechaza un JWT vencido o sin un exp numérico", () => {
+    for (const token of [crearTokenPrueba(0), crearTokenPrueba(null), "jwt-local"]) {
+      localStorage.setItem("admin_autenticado", JSON.stringify({ ...sesion, token }));
+      expect(obtenerTokenAdmin()).toBe("");
+      expect(guardarSesion({ ...sesion, token })).toBe(false);
+    }
   });
 
   it("cierra la sesión", () => {

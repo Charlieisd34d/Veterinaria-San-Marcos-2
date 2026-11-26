@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import PlantillaAdmin from "../components/templates/PlantillaAdmin";
 import PanelResumen from "../components/organisms/PanelResumen";
 import { useTituloPagina } from "../hooks/useTituloPagina";
@@ -9,7 +9,7 @@ import { useCategorias } from "../context/CategoriasContext";
 import { useClientes } from "../context/ClientesContext";
 import { filtrarClientesRegistrados } from "../services/clienteService";
 import { listarUsuarios } from "../services/usuarioService";
-import { cerrarSesion, obtenerTokenAdmin } from "../utils/autenticacion";
+import { useSesion } from "../hooks/useSesion";
 import { filtrarCriticos } from "../utils/stock";
 
 import resumen from "../data/admin/resumen.json";
@@ -21,7 +21,7 @@ function PaginaAdminResumen() {
   const { filas: solicitudes, error: errorSolicitudes } = useSolicitudesAdministrativas();
   const datosCategorias = useCategorias();
   const datosClientes = useClientes();
-  const token = obtenerTokenAdmin();
+  const token = useSesion()?.token;
   const [totalesCuentas, setTotalesCuentas] = useState(null);
   const [mensaje, setMensaje] = useState(null);
 
@@ -41,19 +41,19 @@ function PaginaAdminResumen() {
         });
       } catch (fallo) {
         if (peticion.signal.aborted) return;
-        if (fallo.response?.status === 401) {
-          cerrarSesion();
-          navigate("/iniciar-sesion", { replace: true });
-          return;
-        }
         setTotalesCuentas(null);
-        setMensaje({ texto: "No se pudieron consultar las cuentas registradas.", variante: "danger" });
+        setMensaje({
+          texto: fallo.response?.status === 403
+            ? "Tu cuenta no tiene permiso para consultar las cuentas registradas."
+            : "No se pudieron consultar las cuentas registradas.",
+          variante: "danger",
+        });
       }
     }
 
     cargarTotalUsuarios();
     return () => peticion.abort();
-  }, [navigate, token]);
+  }, [token]);
 
   const totales = {
     solicitudes: errorSolicitudes ? "—" : solicitudes.length,

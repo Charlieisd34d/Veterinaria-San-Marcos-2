@@ -5,23 +5,24 @@ import FormularioLogin from "../components/organisms/FormularioLogin";
 import SesionCliente from "../components/organisms/SesionCliente";
 import { crearLoginDto } from "../dto/usuarioDto";
 import { iniciarSesion } from "../services/authService";
-import { cerrarSesion, guardarSesion, obtenerSesion } from "../utils/autenticacion";
+import { cerrarSesion, guardarSesion } from "../utils/autenticacion";
+import { useSesion } from "../hooks/useSesion";
+import { ROLES, tieneRol } from "../utils/permisos";
 
 function PaginaInicioSesion() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const correoRegistrado = state?.correoRegistrado;
   const [correo, setCorreo] = useState(correoRegistrado ?? "");
-  const [sesion, setSesion] = useState(obtenerSesion);
+  const sesion = useSesion();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  if (sesion?.usuario.rol === "ADMIN") return <Navigate to="/admin" replace />;
+  if (tieneRol(sesion, [ROLES.ADMIN])) return <Navigate to="/admin" replace />;
 
   function salir() {
     cerrarSesion();
-    setSesion(null);
     setPassword("");
     navigate("/iniciar-sesion", { replace: true });
   }
@@ -43,13 +44,10 @@ function PaginaInicioSesion() {
     try {
       const respuesta = await iniciarSesion(crearLoginDto({ correo, password }));
       const { token, usuario } = respuesta ?? {};
-      if (typeof token !== "string" || !token || !usuario?.rol) {
+      if (!guardarSesion({ token, usuario })) {
         setError("La API devolvió una sesión incompleta.");
         return;
       }
-      const nuevaSesion = { token, usuario };
-      guardarSesion(nuevaSesion);
-      setSesion(nuevaSesion);
       setPassword("");
     } catch (fallo) {
       setError(fallo.response?.data?.mensaje ?? "No se pudo iniciar sesión. Verifica la conexión con la API.");

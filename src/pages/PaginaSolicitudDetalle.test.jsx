@@ -1,3 +1,4 @@
+import { crearTokenPrueba } from "../test/tokenPrueba";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "../App";
@@ -18,7 +19,7 @@ afterEach(() => {
 
 function iniciarSesion(id, rol = "CLIENTE", nombre = "Ana de prueba") {
   guardarSesion({
-    token: "jwt-prueba",
+    token: crearTokenPrueba(),
     usuario: { id, rol, nombre, correo: `cuenta-${id}@ejemplo.cl` },
   });
 }
@@ -134,11 +135,33 @@ it("actualiza el mismo registro al aprobar, postergar, completar y eliminar una 
   expect(screen.getByText("No existe una solicitud con ese número.")).toBeInTheDocument();
 });
 
-it.each([undefined, "CLIENTE"])("redirige una sesión sin rol administrativo (%s)", (rol) => {
-  if (rol) iniciarSesion(101, rol);
+it("redirige al inicio de sesión cuando falta una sesión vigente", () => {
   abrir("/admin/solicitudes");
   expect(window.location.pathname).toBe("/iniciar-sesion");
-  expect(screen.getByRole("heading", { name: rol ? "Sesión iniciada" : "Iniciar sesión" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
+});
+
+it("muestra acceso denegado al cliente que entra por URL a administración", () => {
+  iniciarSesion(101, "CLIENTE");
+  abrir("/admin/solicitudes");
+  expect(screen.getByRole("heading", { name: "Acceso denegado" })).toBeInTheDocument();
+});
+
+it("sale de una página protegida cuando el JWT vence con la aplicación abierta", () => {
+  vi.useFakeTimers();
+  try {
+    guardarSesion({
+      token: crearTokenPrueba(Math.floor(Date.now() / 1000) + 2),
+      usuario: { id: 201, rol: "ADMIN" },
+    });
+    abrir("/admin/solicitudes");
+    expect(window.location.pathname).toBe("/admin/solicitudes");
+    act(() => vi.advanceTimersByTime(2000));
+    expect(window.location.pathname).toBe("/iniciar-sesion");
+    expect(localStorage.getItem("admin_autenticado")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("abre un comprobante desde Mis citas y trata los folios inexistentes", () => {
