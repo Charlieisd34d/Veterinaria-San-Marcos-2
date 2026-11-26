@@ -109,7 +109,13 @@ Para ver el error de aserción y la salida distinta de cero, cambia temporalment
 
 Para probar el flujo público, abre `/registro`, crea una cuenta y luego ingresa con ese correo y contraseña en `/iniciar-sesion`.
 
-El panel requiere una cuenta activa con rol `ADMIN` en el backend. El registro crea cuentas con rol `CLIENTE`.
+El panel requiere una cuenta activa con rol `ADMIN` en el backend. Desde **Administración → Usuarios → Crear administrador**, la aplicación usa `POST /api/auth/admin/registro`. El registro público crea cuentas con rol `CLIENTE`.
+
+El frontend lee el vencimiento `exp` del JWT para cerrar la sesión al expirar. Si una petición autenticada responde `401`, se cierra la sesión que usó esa petición. El servidor valida el JWT y los permisos de cada operación.
+
+### Contratos pendientes para la Evaluación 3
+
+El frontend usa las rutas de autenticación y usuarios publicadas en `main` del backend. Para conectar la consulta de usuario por ID, la revalidación general, los permisos de los demás roles y el catálogo y las solicitudes con `/v1`, se necesita el contrato backend consolidado. La API debe definir también qué conflicto de negocio en solicitudes devuelve `409`. El catálogo y las solicitudes conservan su persistencia local mientras tanto.
 
 ---
 
