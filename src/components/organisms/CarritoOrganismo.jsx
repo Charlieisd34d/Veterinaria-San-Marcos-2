@@ -1,3 +1,4 @@
+import { obtenerImagenProducto } from "../../utils/imagenProducto";
 import { formatearPrecio } from "../../utils/formatoPrecio";
 
 export function CarritoOrganismo(props) {
@@ -86,7 +87,7 @@ export function CarritoOrganismo(props) {
                       <td>
                         <div className="d-flex align-items-center gap-3">
                           <img
-                            src={item.imagen}
+                            src={obtenerImagenProducto(item.imagen)}
                             alt={item.nombre}
                             width="60"
                             height="60"

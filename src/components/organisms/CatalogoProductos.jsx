@@ -1,3 +1,4 @@
+import { obtenerImagenProducto } from "../../utils/imagenProducto";
 import { Link } from 'react-router-dom';
 
 export default function CatalogoProductos({ productos }) {
@@ -21,7 +22,7 @@ export default function CatalogoProductos({ productos }) {
             <div className="card h-100 border-0 shadow-sm rounded-4 overflow-hidden d-flex flex-column">
               <div className="position-relative overflow-hidden imagen-catalogo">
                 <img
-                  src={prod.imagen}
+                  src={obtenerImagenProducto(prod.imagen)}
                   alt={prod.nombre}
                   className="w-100 h-100 object-fit-cover"
                 />

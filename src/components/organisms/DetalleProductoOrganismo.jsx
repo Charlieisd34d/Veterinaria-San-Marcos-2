@@ -1,3 +1,4 @@
+import { obtenerImagenProducto } from "../../utils/imagenProducto";
 import { Link } from 'react-router-dom';
 
 export default function DetalleProductoOrganismo({ producto, cantidad, onCambiarCantidad, onAgregar }) {
@@ -13,7 +14,7 @@ export default function DetalleProductoOrganismo({ producto, cantidad, onCambiar
         <div className="col-12 col-md-6">
           <div className="overflow-hidden rounded-4 shadow-sm border">
             <img
-              src={producto.imagen}
+              src={obtenerImagenProducto(producto.imagen)}
               alt={producto.nombre}
               className="img-fluid w-100 object-fit-cover imagen-seccion"
             />
