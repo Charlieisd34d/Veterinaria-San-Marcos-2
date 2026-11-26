@@ -11,7 +11,8 @@ function SeccionCrud(props) {
   const abierto = Boolean(props.editando);
   const esNuevo = abierto && props.editando.id == null;
   const nuevo = props.config.nuevo || props.textos.nuevo;
-  const accion = esNuevo ? nuevo : props.textos.editar;
+  const textoNuevo = props.textoNuevo ?? `${nuevo} ${props.config.singular}`;
+  const tituloModal = esNuevo ? textoNuevo : `${props.textos.editar} ${props.config.singular}`;
 
   let acciones = props.accionesExtra || [];
   acciones = acciones.concat([
@@ -36,7 +37,7 @@ function SeccionCrud(props) {
           <Parrafo texto={props.config.descripcion} />
         </div>
         <Boton
-          texto={`${nuevo} ${props.config.singular}`}
+          texto={textoNuevo}
           variante="success"
           onClick={props.onNuevo}
           deshabilitado={props.ocupado}
@@ -55,7 +56,7 @@ function SeccionCrud(props) {
       <ModalComun
         show={abierto}
         onHide={props.ocupado ? undefined : props.onCancelar}
-        titulo={`${accion} ${props.config.singular}`}
+        titulo={tituloModal}
       >
         <FormularioAdmin
           key={props.editando?.id ?? "nuevo"}

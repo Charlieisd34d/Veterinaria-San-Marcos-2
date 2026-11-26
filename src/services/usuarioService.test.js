@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "./api";
-import { iniciarSesion, registrarUsuario } from "./authService";
+import { iniciarSesion, registrarAdministrador, registrarUsuario } from "./authService";
 import { actualizarUsuario, desactivarUsuario, listarUsuarios } from "./usuarioService";
 import { crearActualizacionUsuarioDto, crearLoginDto, crearRegistroUsuarioDto } from "../dto/usuarioDto";
 
@@ -44,6 +44,19 @@ describe("API de usuarios", () => {
     expect(await registrarUsuario(crearRegistroUsuarioDto(formulario))).toEqual(usuario);
     const [peticion] = responder.mock.lastCall;
     expect(peticion).toMatchObject({ method: "post", url: "/auth/registro" });
+    expect(JSON.parse(peticion.data)).toEqual({
+      nombre: "Ana", correo: "ana@test.cl", password: " clave segura ",
+    });
+  });
+
+  it("usa el alta administrativa protegida sin enviar el rol", async () => {
+    const administrador = { ...usuario, rol: "ADMIN" };
+    responder.mockReturnValue(administrador);
+
+    expect(await registrarAdministrador(crearRegistroUsuarioDto(formulario), token)).toEqual(administrador);
+    const [peticion] = responder.mock.lastCall;
+    expect(peticion).toMatchObject({ method: "post", url: "/auth/admin/registro" });
+    expect(peticion.headers.get("Authorization")).toBe(`Bearer ${token}`);
     expect(JSON.parse(peticion.data)).toEqual({
       nombre: "Ana", correo: "ana@test.cl", password: " clave segura ",
     });

@@ -1,6 +1,6 @@
 {
   "titulo": "Usuarios",
-  "descripcion": "Administra las cuentas registradas. Las cuentas nuevas se crean con el rol Cliente.",
+  "descripcion": "Administra las cuentas registradas. Puedes crear cuentas con el rol Administrador.",
   "singular": "usuario",
   "columnas": [
     { "clave": "nombre", "titulo": "Nombre" },

@@ -4,7 +4,7 @@ import PlantillaAdmin from "../components/templates/PlantillaAdmin";
 import SeccionCrud from "../components/organisms/SeccionCrud";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { crearActualizacionUsuarioDto, crearRegistroUsuarioDto } from "../dto/usuarioDto";
-import { registrarUsuario } from "../services/authService";
+import { registrarAdministrador } from "../services/authService";
 import { actualizarUsuario, desactivarUsuario, listarUsuarios } from "../services/usuarioService";
 import { cerrarSesion, obtenerTokenAdmin } from "../utils/autenticacion";
 
@@ -30,6 +30,7 @@ function PaginaAdminUsuarios() {
   const [errorFormulario, setErrorFormulario] = useState("");
   const [cargando, setCargando] = useState(true);
   const [operando, setOperando] = useState(false);
+  const [revisionUsuarios, setRevisionUsuarios] = useState(0);
 
   useTituloPagina("Admin · Usuarios");
 
@@ -57,7 +58,7 @@ function PaginaAdminUsuarios() {
 
     cargarUsuarios();
     return () => peticion.abort();
-  }, [navigate, token]);
+  }, [navigate, revisionUsuarios, token]);
 
   function abrirFormulario(usuario) {
     setErrorFormulario("");
@@ -83,8 +84,9 @@ function PaginaAdminUsuarios() {
 
     try {
       if (id == null) {
-        const usuario = await registrarUsuario(crearRegistroUsuarioDto(valores));
-        setUsuarios((lista) => [...lista, usuario]);
+        await registrarAdministrador(crearRegistroUsuarioDto(valores), token);
+        setCargando(true);
+        setRevisionUsuarios((revision) => revision + 1);
       } else {
         const usuario = await actualizarUsuario(id, crearActualizacionUsuarioDto(valores), token);
         setUsuarios((lista) => lista.map((fila) => fila.id === id ? usuario : fila));
@@ -128,6 +130,7 @@ function PaginaAdminUsuarios() {
         ocupado={cargando || operando}
         textoVacio={cargando ? "Cargando usuarios…" : textos.vacio}
         errorFormulario={errorFormulario}
+        textoNuevo="Crear administrador"
         onNuevo={() => abrirFormulario({})}
         onEditar={abrirFormulario}
         puedeEliminar={(usuario) => usuario.activo}
