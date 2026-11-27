@@ -22,7 +22,7 @@ function TablaAdmin(props) {
         <tbody>
           {props.filas.map((fila) => (
             <FilaTabla
-              key={fila.id}
+              key={fila.claveFila ?? fila.id}
               celdas={props.columnas.map((columna) => ({
                 clave: columna.clave,
                 valor: fila[columna.clave],

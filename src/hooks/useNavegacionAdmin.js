@@ -1,16 +1,19 @@
+import { ROLES, ROLES_GESTION_CITAS, tieneRol } from "../utils/permisos";
+import { useSesion } from "./useSesion";
 import { useNavigate, useLocation } from "react-router-dom";
 
 export function useNavegacionAdmin(admin) {
   const navegar = useNavigate();
   const ubicacion = useLocation();
 
-  const enlaces = admin.enlaces.map((enlace) => ({
-    ...enlace,
-    activo:
-      enlace.enlace === "/admin"
-        ? ubicacion.pathname === "/admin"
-        : ubicacion.pathname.startsWith(enlace.enlace),
-  }));
+  const sesion = useSesion();
+  const enlaces = admin.enlaces
+    .filter(({ enlace }) => tieneRol(sesion, enlace === "/admin/solicitudes" ? ROLES_GESTION_CITAS : [ROLES.ADMIN]))
+    .map((enlace) => ({
+      ...enlace,
+      activo: ubicacion.pathname === enlace.enlace
+        || (enlace.enlace !== "/admin" && ubicacion.pathname.startsWith(`${enlace.enlace}/`)),
+    }));
 
-  return { navegar: navegar, admin: { ...admin, enlaces: enlaces } };
+  return { navegar, admin: { ...admin, enlaces } };
 }

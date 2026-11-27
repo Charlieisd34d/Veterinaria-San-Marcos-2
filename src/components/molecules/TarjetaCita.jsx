@@ -18,7 +18,7 @@ function TarjetaCita({ cita }) {
         <div className="d-flex justify-content-between align-items-start flex-wrap gap-2">
           <div>
             <h2 className="h5 card-title mb-1">
-              {cita.servicioSeleccionado || cita.servicio || 'Servicio veterinario'}
+              {cita.mascota || 'Servicio veterinario'}
             </h2>
 
             <small className="text-muted">
@@ -32,10 +32,6 @@ function TarjetaCita({ cita }) {
         </div>
 
         <hr />
-
-        <p className="mb-1">
-          <strong>Mascota:</strong> {cita.mascota || 'No especificada'}
-        </p>
 
         <p className="mb-1">
           <strong>Motivo:</strong> {cita.servicio || 'No especificado'}

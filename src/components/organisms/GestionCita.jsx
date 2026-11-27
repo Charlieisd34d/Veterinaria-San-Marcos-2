@@ -1,7 +1,6 @@
 import { useState } from "react";
 import Boton from "../atoms/Boton";
 import ModalComun from "../molecules/ModalComun";
-import { obtenerFechaHoyISO } from "../../utils/fechas";
 
 const etiquetas = {
   aprobar: "Aprobar cita",
@@ -13,26 +12,36 @@ const etiquetas = {
 
 function GestionCita({ operaciones, onConfirmar }) {
   const [accion, setAccion] = useState("");
-  const [fecha, setFecha] = useState("");
+  const [fechaHora, setFechaHora] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
+  const [guardando, setGuardando] = useState(false);
 
   function abrir(operacion) {
     setAccion(operacion);
-    setFecha("");
+    setFechaHora("");
     setError("");
     setMensaje("");
   }
 
-  function guardar(evento) {
+  async function guardar(evento) {
     evento.preventDefault();
+    if (guardando) return;
+    if (accion === "postergar" && !(Date.parse(fechaHora) > Date.now())) {
+      setError("Selecciona una fecha y hora futuras.");
+      return;
+    }
+    setGuardando(true);
+    setError("");
     try {
-      const actualizada = onConfirmar({ accion, fecha });
+      const actualizada = await onConfirmar({ accion, fechaHora });
       if (!actualizada) return;
       setMensaje(`Cita actualizada. Estado: ${actualizada.estado}.`);
       setAccion("");
     } catch (fallo) {
       setError(fallo.message);
+    } finally {
+      setGuardando(false);
     }
   }
 
@@ -46,30 +55,30 @@ function GestionCita({ operaciones, onConfirmar }) {
             texto={etiquetas[operacion]}
             variante={operacion === "eliminar" ? "outline-danger" : "outline-primary"}
             onClick={() => abrir(operacion)}
+            deshabilitado={guardando}
           />
         ))}
       </div>
-      <ModalComun show={Boolean(accion)} onHide={() => setAccion("")} titulo={etiquetas[accion]}>
+      <ModalComun show={Boolean(accion)} onHide={() => !guardando && setAccion("")} titulo={etiquetas[accion]}>
         <form onSubmit={guardar}>
           {accion === "eliminar" && <p>La cita se quitará del panel y del historial del cliente.</p>}
           {accion === "postergar" && (
             <div className="mb-3">
-              <label className="form-label" htmlFor="nueva-fecha-cita">Nueva fecha</label>
+              <label className="form-label" htmlFor="nueva-fecha-cita">Nueva fecha y hora</label>
               <input
                 className="form-control"
                 id="nueva-fecha-cita"
-                type="date"
-                min={obtenerFechaHoyISO()}
-                value={fecha}
-                onChange={(evento) => setFecha(evento.target.value)}
+                type="datetime-local"
+                value={fechaHora}
+                onChange={(evento) => setFechaHora(evento.target.value)}
                 required
               />
             </div>
           )}
           {error && <p className="alert alert-danger" role="alert">{error}</p>}
           <div className="d-flex justify-content-end gap-2">
-            <Boton texto="Volver" variante="outline-secondary" onClick={() => setAccion("")} />
-            <Boton texto="Confirmar cambio" tipo="submit" variante={accion === "eliminar" ? "danger" : "primary"} />
+            <Boton texto="Volver" deshabilitado={guardando} variante="outline-secondary" onClick={() => setAccion("")} />
+            <Boton texto="Confirmar cambio" deshabilitado={guardando} tipo="submit" variante={accion === "eliminar" ? "danger" : "primary"} />
           </div>
         </form>
       </ModalComun>

@@ -1,6 +1,6 @@
 {
   "titulo": "Resumen",
-  "descripcion": "Los registros operativos son locales. Las cuentas se consultan en el servidor.",
+  "descripcion": "Cuentas, catálogo y citas consultados en la API.",
   "textoIr": "Ver módulo",
   "tarjetas": [
     { "id": 1, "clave": "solicitudes", "icono": "bi bi-receipt", "titulo": "Solicitudes", "enlace": "/admin/solicitudes" },

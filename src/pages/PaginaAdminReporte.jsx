@@ -13,7 +13,7 @@ import perfil from "../data/admin/perfilAdmin.json";
 import criticos from "../data/admin/criticosConfig.json";
 
 function PaginaAdminReportes() {
-  const { filas: solicitudes, error: errorSolicitudes } = useSolicitudesAdministrativas();
+  const { filas: solicitudes, error: errorSolicitudes, cargando: cargandoSolicitudes } = useSolicitudesAdministrativas();
   const datosProductos = useProductos();
 
   useTituloPagina("Admin · Reportes y perfil");
@@ -21,12 +21,12 @@ function PaginaAdminReportes() {
   const usuario = obtenerSesion()?.usuario;
   const perfilActivo = { ...usuario, rol: usuario?.rol === "ADMIN" ? "Administrador" : usuario?.rol };
   const datosPerfil = perfil.datos.map(({ clave, ...dato }) => ({ ...dato, texto: perfilActivo[clave] || "—" }));
-  const contar = (...estados) => errorSolicitudes
+  const contar = (...estados) => errorSolicitudes || cargandoSolicitudes
     ? "—"
     : estados.reduce((total, estado) => total + contarPorEstado(solicitudes, estado), 0);
 
   const totales = {
-    total: errorSolicitudes ? "—" : solicitudes.length,
+    total: (errorSolicitudes || cargandoSolicitudes) ? "—" : solicitudes.length,
     pendientes: contar("Pendiente"),
     confirmadas: contar("Confirmada"),
     completadas: contar("Completada", "Realizada"),

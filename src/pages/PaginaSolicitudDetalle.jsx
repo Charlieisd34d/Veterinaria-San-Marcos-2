@@ -1,20 +1,24 @@
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import GestionCita from "../components/organisms/GestionCita";
 import ComprobanteSolicitud from "../components/organisms/ComprobanteSolicitud";
 import PlantillaAdmin from "../components/templates/PlantillaAdmin";
 import PlantillaPublica from "../components/templates/PlantillaPublica";
-import { useClienteCitas } from "../hooks/useClienteCitas";
-import { useSolicitudesAdministrativas } from "../hooks/useSolicitudesAdministrativas";
+import { useDetalleCitaApi } from "../hooks/useCitasApi";
+import { usePedidosLocales } from "../hooks/useSolicitudesAdministrativas";
+import { useSesion } from "../hooks/useSesion";
 import { useTituloPagina } from "../hooks/useTituloPagina";
-import { obtenerCitas, prepararComprobanteCita } from "../services/citasService";
-import { accionesDisponiblesCita, gestionarCita } from "../services/solicitudesService";
+import { cambiarEstadoCitaApi, eliminarCitaApi, obtenerCitaApi } from "../services/solicitudesApi";
+import { crearCambioCitaDto, mensajeErrorCita, operacionesCita, presentarCita } from "../utils/citasApi";
+import { ROLES, tieneRol } from "../utils/permisos";
 import config from "../data/admin/solicitudesConfig.json";
 
 const textos = config.comprobante;
 
-function Comprobante({ solicitud, error, volver, textosComprobante = textos }) {
+function Comprobante({ solicitud, error, cargando, volver, textosComprobante = textos }) {
   const navigate = useNavigate();
   useTituloPagina(textosComprobante.titulo);
+
+  if (cargando) return <p role="status">Cargando comprobante…</p>;
 
   return (
     <ComprobanteSolicitud
@@ -28,24 +32,45 @@ function Comprobante({ solicitud, error, volver, textosComprobante = textos }) {
 export function ComprobanteSolicitudAdmin() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { filas, error } = useSolicitudesAdministrativas();
-  const solicitud = filas.find((fila) => String(fila.id) === id);
+  const sesion = useSesion();
+  const cita = useDetalleCitaApi(id);
+  const { datos } = cita;
 
-  function confirmarOperacion({ accion, fecha }) {
-    const cita = gestionarCita({ usuarioId: solicitud.usuarioId, citaId: solicitud.id, accion, fecha });
-    if (!cita) {
-      navigate("/admin/solicitudes", { replace: true, state: { citaEliminada: true } });
+  async function confirmarOperacion({ accion, fechaHora }) {
+    try {
+      if (accion === "eliminar") {
+        await eliminarCitaApi(id, sesion.token);
+        navigate("/admin/solicitudes", { replace: true, state: { citaEliminada: true } });
+        return null;
+      }
+
+      const actualizada = await cambiarEstadoCitaApi(id, crearCambioCitaDto(accion, fechaHora), sesion.token);
+      cita.actualizar(actualizada);
+      return presentarCita(actualizada);
+    } catch (fallo) {
+      if (fallo.response?.status === 409) {
+        try {
+          cita.actualizar(await obtenerCitaApi(id, sesion.token));
+        } catch {
+          // Conserva el mensaje del conflicto original cuando falla la recarga.
+        }
+      }
+      throw new Error(mensajeErrorCita(fallo));
     }
-    return cita;
   }
 
   return (
     <PlantillaAdmin>
-      <Comprobante solicitud={solicitud} error={error} volver="/admin/solicitudes" />
-      {solicitud?.usuarioId != null && (
+      <Comprobante
+        solicitud={datos && presentarCita(datos)}
+        error={cita.error}
+        cargando={cita.cargando}
+        volver="/admin/solicitudes"
+      />
+      {datos && (
         <GestionCita
-          key={solicitud.id}
-          operaciones={accionesDisponiblesCita(solicitud.estado)}
+          key={id}
+          operaciones={operacionesCita(datos.estado, tieneRol(sesion, [ROLES.ADMIN]))}
           onConfirmar={confirmarOperacion}
         />
       )}
@@ -53,25 +78,25 @@ export function ComprobanteSolicitudAdmin() {
   );
 }
 
-export function ComprobanteCitaCliente() {
-  const cliente = useClienteCitas();
+export function ComprobantePedidoAdmin() {
   const { id } = useParams();
-  if (!cliente) return <Navigate to="/iniciar-sesion" replace />;
+  const pedido = usePedidosLocales().find((fila) => String(fila.id) === id);
+  return (
+    <PlantillaAdmin>
+      <Comprobante solicitud={pedido} volver="/admin/solicitudes" />
+    </PlantillaAdmin>
+  );
+}
 
-  let solicitud;
-  let error;
-  try {
-    const cita = obtenerCitas().find((item) => String(item.id) === id);
-    if (cita) solicitud = prepararComprobanteCita(cita);
-  } catch {
-    error = "No se pudo leer el comprobante en este navegador.";
-  }
-
+export function ComprobanteCitaCliente() {
+  const { id } = useParams();
+  const cita = useDetalleCitaApi(id);
   return (
     <PlantillaPublica>
       <Comprobante
-        solicitud={solicitud}
-        error={error}
+        solicitud={cita.datos && presentarCita(cita.datos)}
+        error={cita.error}
+        cargando={cita.cargando}
         volver="/historial-citas"
         textosComprobante={{ ...textos, volver: "Volver a Mis Citas" }}
       />

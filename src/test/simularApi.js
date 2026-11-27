@@ -7,7 +7,7 @@ export function simularApi(responder = () => undefined) {
     const datos = await responder(config);
     const data = datos !== undefined ? datos
       : config.url === "/auth/me" ? obtenerSesion()?.usuario
-      : ["/productos", "/categorias"].includes(config.url) ? [] : undefined;
+      : ["/v1/productos", "/v1/categorias", "/v1/solicitudes"].includes(config.url) ? [] : undefined;
     if (data === undefined) throw new Error(`Petición sin respuesta simulada: ${config.method} ${config.url}`);
     return { config, data, status: 200, statusText: "OK", headers: {} };
   };

@@ -1,6 +1,6 @@
 {
   "titulo": "Reportes",
-  "descripcion": "Solicitudes y existencias registradas en este navegador.",
+  "descripcion": "Citas, pedidos y existencias del catálogo.",
   "tarjetas": [
     { "id": 1, "clave": "total", "icono": "bi bi-receipt", "titulo": "Solicitudes totales" },
     { "id": 2, "clave": "pendientes", "icono": "bi bi-hourglass-split", "titulo": "Pendientes" },

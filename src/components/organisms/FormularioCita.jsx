@@ -3,101 +3,69 @@ import ModalComun from '../molecules/ModalComun';
 import CampoConEtiqueta from '../molecules/CampoConEtiqueta';
 import TextoError from '../atoms/TextoError';
 import Boton from '../atoms/Boton';
-import { validarObligatorio, validarCorreo } from '../../utils/validaciones';
-import { obtenerFechaHoyISO } from '../../utils/fechas';
+import { validarObligatorio } from '../../utils/validaciones';
 
-export default function FormularioCita(props) {
-  const [valores, setValores] = useState(() => ({ correo: props.correoInicial ?? '' }));
+export default function FormularioCita({ show, onHide, titulo, campos, textoBoton, varianteBoton, onEnviar }) {
+  const [valores, setValores] = useState({});
   const [errores, setErrores] = useState({});
   const [errorEnvio, setErrorEnvio] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
   function alCambiar(id, texto) {
-    setValores(function (prev) {
-      return { ...prev, [id]: texto };
-    });
-    setErrores(function (prev) {
-      return { ...prev, [id]: '' };
-    });
+    setValores((prev) => ({ ...prev, [id]: texto }));
+    setErrores((prev) => ({ ...prev, [id]: '' }));
   }
 
-  function manejarCierreModal() {
-    setErrores({});
-    if (typeof props.onHide === 'function') {
-      props.onHide();
-    }
-  }
-
-  function alEnviar(evento) {
+  async function alEnviar(evento) {
     evento.preventDefault();
+    if (enviando) return;
 
-    const listaCampos = Array.isArray(props.campos) ? props.campos : [];
     const nuevosErrores = {};
-    const hoyISO = obtenerFechaHoyISO();
-
-    listaCampos.forEach(function (campo) {
-      const valorCampo = valores[campo.id] || '';
-      let error = validarObligatorio(valorCampo);
-
-      if (!error && campo.tipo === 'email') {
-        error = validarCorreo(valorCampo);
+    for (const campo of campos) {
+      const valor = (valores[campo.id] ?? '').trim();
+      const obligatorio = validarObligatorio(valor);
+      if (obligatorio) nuevosErrores[campo.id] = obligatorio;
+      else if (campo.maxLength && valor.length > campo.maxLength) {
+        nuevosErrores[campo.id] = `Escribe como máximo ${campo.maxLength} caracteres.`;
+      } else if (campo.tipo === 'datetime-local' && !(Date.parse(valor) > Date.now())) {
+        nuevosErrores[campo.id] = 'Selecciona una fecha y hora futuras.';
       }
-
-      if (!error && campo.tipo === 'date' && valorCampo < hoyISO) {
-        error = 'Selecciona una fecha igual o posterior a hoy.';
-      }
-
-      if (error) {
-        nuevosErrores[campo.id] = error;
-      }
-    });
-
-    if (Object.keys(nuevosErrores).length > 0) {
-      setErrores(nuevosErrores);
-      return;
     }
 
-    setErrores({});
+    setErrores(nuevosErrores);
+    if (Object.keys(nuevosErrores).length) return;
+
     setErrorEnvio('');
+    setEnviando(true);
     try {
-      props.onEnviar({ ...valores, correo: valores.correo.trim() });
-    } catch {
-      setErrorEnvio('No se pudo guardar la cita. Comprueba tu sesión y el almacenamiento del navegador e inténtalo de nuevo.');
+      await onEnviar(valores);
+    } catch (fallo) {
+      setErrorEnvio(fallo.message);
+    } finally {
+      setEnviando(false);
     }
   }
 
   return (
-    <ModalComun
-      show={props.show}
-      onHide={manejarCierreModal}
-      titulo={props.titulo}
-    >
-      <form onSubmit={alEnviar}>
+    <ModalComun show={show} onHide={() => !enviando && onHide()} titulo={titulo}>
+      <form onSubmit={alEnviar} noValidate>
         {errorEnvio && <div className="alert alert-danger" role="alert">{errorEnvio}</div>}
-        {Array.isArray(props.campos) &&
-          props.campos.map(function (campo) {
-            return (
-              <div key={campo.id} className="mb-3">
-                <CampoConEtiqueta
-                  id={campo.id}
-                  etiqueta={campo.etiqueta}
-                  tipo={campo.tipo}
-                  placeholder={campo.placeholder}
-                  value={valores[campo.id] || ''}
-                  onChange={function (e) {
-                    alCambiar(campo.id, e.target.value);
-                  }}
-                />
-                {errores[campo.id] && <TextoError texto={errores[campo.id]} />}
-              </div>
-            );
-          })}
+        {campos.map((campo) => (
+          <div key={campo.id} className="mb-3">
+            <CampoConEtiqueta
+              id={campo.id}
+              etiqueta={campo.etiqueta}
+              tipo={campo.tipo}
+              placeholder={campo.placeholder}
+              value={valores[campo.id] ?? ''}
+              onChange={(evento) => alCambiar(campo.id, evento.target.value)}
+            />
+            {errores[campo.id] && <TextoError texto={errores[campo.id]} />}
+          </div>
+        ))}
 
         <div className="mt-4 text-center">
-          <Boton
-            tipo="submit"
-            texto={props.textoBoton || 'Agendar Cita'}
-            variante={props.varianteBoton || 'success'}
-          />
+          <Boton tipo="submit" texto={textoBoton} variante={varianteBoton} deshabilitado={enviando} />
         </div>
       </form>
     </ModalComun>

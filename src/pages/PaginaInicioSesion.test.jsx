@@ -21,7 +21,7 @@ function abrirRuta(ruta = "/iniciar-sesion") {
         <Routes>
           <Route path="/iniciar-sesion" element={<PaginaInicioSesion />} />
           <Route path="/registro" element={<PaginaRegistro />} />
-          <Route path="/productos" element={<h1>Catálogo</h1>} />
+          <Route path="/admin/solicitudes" element={<h1>Solicitudes</h1>} />
           <Route path="/admin" element={<h1>Panel administrativo</h1>} />
         </Routes>
       </MemoryRouter>
@@ -100,7 +100,7 @@ it("registra una cuenta pública, inicia sesión como cliente y permite cerrarla
 });
 
 
-it("dirige a Recepcionista al catálogo después del login", async () => {
+it("dirige a Recepcionista a Solicitudes después del login", async () => {
   iniciarSesion.mockResolvedValue({
     token: crearTokenPrueba(),
     usuario: { id: 2, correo: "ana@test.cl", rol: "RECEPCIONISTA" },
@@ -109,7 +109,7 @@ it("dirige a Recepcionista al catálogo después del login", async () => {
   abrirRuta();
   await enviarFormulario();
 
-  expect(screen.getByRole("heading", { name: "Catálogo" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Solicitudes" })).toBeInTheDocument();
   expect(estaAutenticado()).toBe(false);
 });
 

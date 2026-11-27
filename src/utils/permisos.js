@@ -7,3 +7,5 @@ export const ROLES = {
 export function tieneRol(sesion, rolesPermitidos) {
   return rolesPermitidos.includes(sesion?.usuario?.rol);
 }
+
+export const ROLES_GESTION_CITAS = [ROLES.ADMIN, ROLES.RECEPCIONISTA];

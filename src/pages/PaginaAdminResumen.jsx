@@ -17,7 +17,7 @@ import criticos from "../data/admin/criticosConfig.json";
 function PaginaAdminResumen() {
   const navigate = useNavigate();
   const { productos, cargando, error } = useProductos();
-  const { filas: solicitudes, error: errorSolicitudes } = useSolicitudesAdministrativas();
+  const { filas: solicitudes, error: errorSolicitudes, cargando: cargandoSolicitudes } = useSolicitudesAdministrativas();
   const datosCategorias = useCategorias();
   const datosClientes = useClientes();
   const token = useSesion()?.token;
@@ -55,7 +55,7 @@ function PaginaAdminResumen() {
   }, [token]);
 
   const totales = {
-    solicitudes: errorSolicitudes ? "—" : solicitudes.length,
+    solicitudes: (errorSolicitudes || cargandoSolicitudes) ? "—" : solicitudes.length,
     productos: cargando || error ? "—" : productos.length,
     criticos: cargando || error ? "—" : filtrarCriticos(productos, criticos.umbral).length,
     categorias: datosCategorias.cargando || datosCategorias.error ? "—" : datosCategorias.categorias.length,

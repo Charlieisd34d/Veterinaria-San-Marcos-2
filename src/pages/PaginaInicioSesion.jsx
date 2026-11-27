@@ -21,7 +21,11 @@ function PaginaInicioSesion() {
 
   const regresar = state?.regresar;
   const volverAlCatalogo = regresar === "/productos" || (typeof regresar === "string" && regresar.startsWith("/producto/"));
-  if (sesion && volverAlCatalogo) return <Navigate to={regresar} replace />;
+  const volverAHistorial = typeof regresar === "string"
+    && (regresar === "/historial-citas" || regresar.startsWith("/historial-citas/"));
+  if (sesion && (volverAlCatalogo || (volverAHistorial && tieneRol(sesion, [ROLES.CLIENTE])))) {
+    return <Navigate to={regresar} replace />;
+  }
   if (tieneRol(sesion, [ROLES.ADMIN])) return <Navigate to="/admin" replace />;
 
   function salir() {
@@ -53,7 +57,7 @@ function PaginaInicioSesion() {
       }
       setPassword("");
       if (usuario.rol === ROLES.RECEPCIONISTA) {
-        navigate(volverAlCatalogo ? regresar : "/productos", { replace: true });
+        navigate(volverAlCatalogo ? regresar : "/admin/solicitudes", { replace: true });
       }
     } catch (fallo) {
       setError(fallo.response?.data?.mensaje ?? "No se pudo iniciar sesión. Verifica la conexión con la API.");

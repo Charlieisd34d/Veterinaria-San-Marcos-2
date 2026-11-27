@@ -5,8 +5,9 @@ import FormularioCita from '../components/organisms/FormularioCita';
 import TarjetaServicio from '../components/molecules/TarjetaServicio';
 import datosFormularioCita from '../data/formularioCita.json';
 import serviciosData from '../data/servicios.json';
-import { guardarCita } from '../services/citasService';
-import { CLAVE_SESION } from '../utils/autenticacion';
+import { crearCitaApi } from '../services/solicitudesApi';
+import { mensajeErrorCita } from '../utils/citasApi';
+import { CLAVE_SESION, obtenerSesion } from '../utils/autenticacion';
 import { obtenerClienteCitas } from '../utils/clienteCitas';
 import { useClienteCitas } from '../hooks/useClienteCitas';
 import { useTituloPagina } from '../hooks/useTituloPagina';
@@ -35,19 +36,32 @@ function PaginaServicios() {
     setConfirmacion(null);
     setSolicitud({
       clienteId,
-      correo: clienteActual.correo,
+      token: obtenerSesion()?.token,
       servicio: tituloServicio,
     });
   }
 
-  function manejarEnvioCita(valores) {
-    const cita = guardarCita({
-      ...valores,
-      servicioSeleccionado: solicitud.servicio,
-    }, solicitud.clienteId);
+  async function manejarEnvioCita(valores) {
+    const token = solicitud.token;
+    if (!token || obtenerSesion()?.token !== token) {
+      throw new Error('Tu sesión cambió. Vuelve a iniciar sesión.');
+    }
 
-    setConfirmacion(cita);
-    setSolicitud(null);
+    const motivo = `${solicitud.servicio}: ${valores.motivo.trim()}`;
+    if (motivo.length > 500) throw new Error('El servicio y el motivo juntos deben tener como máximo 500 caracteres.');
+
+    try {
+      const cita = await crearCitaApi({
+        mascota: valores.mascota.trim(),
+        fechaHora: valores.fechaHora,
+        motivo,
+      }, token);
+      if (obtenerSesion()?.token !== token) return;
+      setConfirmacion({ id: cita.id, clienteId: cita.clienteId, servicio: solicitud.servicio });
+      setSolicitud(null);
+    } catch (fallo) {
+      throw new Error(mensajeErrorCita(fallo));
+    }
   }
 
   return (
@@ -61,9 +75,9 @@ function PaginaServicios() {
         </h1>
       </div>
 
-      {clienteId && confirmacion && String(confirmacion.usuarioId) === clienteId && (
+      {clienteId && confirmacion && String(confirmacion.clienteId) === clienteId && (
         <div className="alert alert-success mb-4" role="alert">
-          <p className="mb-2">Solicitud de cita registrada para «{confirmacion.servicioSeleccionado}».</p>
+          <p className="mb-2">Solicitud de cita registrada para «{confirmacion.servicio}».</p>
           <Link to={`/historial-citas/${confirmacion.id}`} className="alert-link">
             Ver comprobante
           </Link>
@@ -92,13 +106,12 @@ function PaginaServicios() {
         })}
       </div>
 
-      {solicitud && (!clienteId || solicitud.clienteId === clienteId) && (
+      {solicitud && solicitud.clienteId === clienteId && (
         <FormularioCita
           show
           onHide={() => setSolicitud(null)}
           titulo={`${datosFormularioCita.titulo}: ${solicitud.servicio}`}
           campos={datosFormularioCita.campos}
-          correoInicial={solicitud.correo}
           textoBoton={datosFormularioCita.textoBoton}
           varianteBoton={datosFormularioCita.varianteBoton}
           onEnviar={manejarEnvioCita}

@@ -40,7 +40,7 @@ it("revalida el rol vigente y permite que Recepcionista consulte el catálogo", 
     expect(config.headers.get("Authorization")).toBe(`Bearer ${token}`);
     urls.push(config.url);
     if (config.url === "/auth/me") return recepcion;
-    if (config.url === "/productos") return [{ id: 9, nombre: "Collar", precio: 1500 }];
+    if (config.url === "/v1/productos") return [{ id: 9, nombre: "Collar", precio: 1500 }];
   });
 
   abrir("/admin/usuarios");
@@ -48,7 +48,7 @@ it("revalida el rol vigente y permite que Recepcionista consulte el catálogo", 
   expect(obtenerSesion()?.usuario).toEqual(recepcion);
   fireEvent.click(screen.getByRole("link", { name: "Volver al catálogo" }));
   expect(await screen.findByText("Collar")).toBeInTheDocument();
-  expect(urls).toEqual(["/auth/me", "/auth/me", "/productos"]);
+  expect(urls).toEqual(["/auth/me", "/auth/me", "/v1/productos"]);
 });
 
 it("permite reintentar una revalidación y cierra la sesión ante un 401", async () => {
@@ -114,8 +114,9 @@ it.each([
   expect(await screen.findByRole("cell", { name: "Nombre actualizado" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Eliminar" }));
   await screen.findByText("No hay registros todavía.");
+  const endpoint = `/v1${ruta}`;
   expect(peticiones).toEqual([
-    ["get", "/auth/me"], ["get", ruta], ["post", ruta], ["post", ruta],
-    ["put", `${ruta}/10`], ["delete", `${ruta}/10`],
+    ["get", "/auth/me"], ["get", endpoint], ["post", endpoint], ["post", endpoint],
+    ["put", `${endpoint}/10`], ["delete", `${endpoint}/10`],
   ]);
 });

@@ -9,19 +9,24 @@ import config from "../data/admin/historialConfig.json";
 
 function PaginaAdminHistorial() {
   const navigate = useNavigate();
-  const { filas, error } = useSolicitudesAdministrativas();
+  const { filas, error, cargando, reintentar } = useSolicitudesAdministrativas();
 
   useTituloPagina("Admin · Historial");
 
   return (
     <PlantillaAdmin>
-      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          <p>{error}</p>
+          <button type="button" className="btn btn-outline-danger" onClick={reintentar}>Reintentar</button>
+        </div>
+      )}
       <SeccionListado
         titulo={config.titulo}
         descripcion={config.descripcion}
         columnas={config.columnas}
         filas={filas}
-        textoVacio={textos.vacio}
+        textoVacio={cargando ? "Cargando solicitudes…" : textos.vacio}
         textoVolver={config.textoVolver}
         onVolver={() => navigate("/admin/clientes")}
       />

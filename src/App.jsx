@@ -22,11 +22,11 @@ import PaginaCarrito from "./pages/PaginaCarrito";
 import PaginaDetalleProducto from "./pages/PaginaDetalleProducto";
 import PaginaIniciarSesion from "./pages/PaginaInicioSesion";
 import PaginaRegistro from "./pages/PaginaRegistro";
-import { ComprobanteCitaCliente, ComprobanteSolicitudAdmin } from "./pages/PaginaSolicitudDetalle";
+import { ComprobanteCitaCliente, ComprobantePedidoAdmin, ComprobanteSolicitudAdmin } from "./pages/PaginaSolicitudDetalle";
 import PaginaHistorialCitas from "./pages/PaginaHistorialCitas";
 import { useRevalidacionSesion } from "./hooks/useRevalidacionSesion";
 import { useSesion, useVencimientoSesion } from "./hooks/useSesion";
-import { ROLES, tieneRol } from "./utils/permisos";
+import { ROLES, ROLES_GESTION_CITAS, tieneRol } from "./utils/permisos";
 
 function RutaProtegida({ children, roles }) {
   const sesion = useSesion();
@@ -46,7 +46,7 @@ function RutaProtegida({ children, roles }) {
     return (
       <main className="container py-5">
         <h1>Acceso denegado</h1>
-        <p>Tu cuenta no tiene acceso a la administración.</p>
+        <p>Tu cuenta no tiene acceso a este módulo.</p>
         <Link to="/productos">Volver al catálogo</Link>
       </main>
     );
@@ -55,6 +55,7 @@ function RutaProtegida({ children, roles }) {
 }
 
 const rolesAdministracion = [ROLES.ADMIN];
+const rolesCliente = [ROLES.CLIENTE];
 
 function App() {
   useVencimientoSesion();
@@ -67,8 +68,8 @@ function App() {
             <Routes>
               <Route path="/" element={<PaginaInicio />} />
               <Route path="/servicios" element={<PaginaServicios />} />
-              <Route path="/historial-citas" element={<PaginaHistorialCitas />} />
-              <Route path="/historial-citas/:id" element={<ComprobanteCitaCliente />} />
+              <Route path="/historial-citas" element={<RutaProtegida roles={rolesCliente}><PaginaHistorialCitas /></RutaProtegida>} />
+              <Route path="/historial-citas/:id" element={<RutaProtegida roles={rolesCliente}><ComprobanteCitaCliente /></RutaProtegida>} />
               <Route path="/productos" element={<RutaProtegida><PaginaProductos /></RutaProtegida>} />
               <Route path="/producto/:id" element={<RutaProtegida><PaginaDetalleProducto /></RutaProtegida>} />
               <Route path="/nosotros" element={<PaginaNosotros />} />
@@ -79,8 +80,9 @@ function App() {
               <Route path="/registro" element={<PaginaRegistro />} />
 
               <Route path="/admin" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminResumen /></RutaProtegida>} />
-              <Route path="/admin/solicitudes" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminSolicitudes /></RutaProtegida>} />
-              <Route path="/admin/solicitudes/:id" element={<RutaProtegida roles={rolesAdministracion}><ComprobanteSolicitudAdmin /></RutaProtegida>} />
+              <Route path="/admin/solicitudes" element={<RutaProtegida roles={ROLES_GESTION_CITAS}><PaginaAdminSolicitudes /></RutaProtegida>} />
+              <Route path="/admin/solicitudes/:id" element={<RutaProtegida roles={ROLES_GESTION_CITAS}><ComprobanteSolicitudAdmin /></RutaProtegida>} />
+              <Route path="/admin/pedidos/:id" element={<RutaProtegida roles={rolesAdministracion}><ComprobantePedidoAdmin /></RutaProtegida>} />
               <Route path="/admin/productos" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminProductos /></RutaProtegida>} />
               <Route path="/admin/categorias" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminCategorias /></RutaProtegida>} />
               <Route path="/admin/clientes" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminClientes /></RutaProtegida>} />

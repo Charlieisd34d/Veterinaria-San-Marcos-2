@@ -3,9 +3,8 @@
   "textoBoton": "Agendar Cita",
   "varianteBoton": "success",
   "campos": [
-    { "id": "mascota", "etiqueta": "Nombre de la Mascota", "tipo": "text", "placeholder": "Ej: Firulais" },
-    { "id": "servicio", "etiqueta": "Servicio / Motivo", "tipo": "text", "placeholder": "Ej: Control general o vacunación" },
-    { "id": "fecha", "etiqueta": "Fecha deseada", "tipo": "date", "placeholder": "" },
-    { "id": "correo", "etiqueta": "Correo de contacto", "tipo": "email", "placeholder": "tu@correo.cl" }
+    { "id": "mascota", "etiqueta": "Nombre de la Mascota", "tipo": "text", "placeholder": "Ej: Firulais", "maxLength": 100 },
+    { "id": "motivo", "etiqueta": "Motivo de la cita", "tipo": "text", "placeholder": "Ej: Control general o vacunación", "maxLength": 500 },
+    { "id": "fechaHora", "etiqueta": "Fecha y hora deseadas", "tipo": "datetime-local" }
   ]
 }
