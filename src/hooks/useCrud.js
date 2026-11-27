@@ -4,6 +4,8 @@ import { useAutoCierre } from "./useAutoCierre";
 export function useCrud(datos, textos) {
   const [editando, setEditando] = useState(null);
   const [mensaje, setMensaje] = useState(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [errorFormulario, setErrorFormulario] = useState("");
 
   function cerrarMensaje() {
     setMensaje(null);
@@ -12,10 +14,12 @@ export function useCrud(datos, textos) {
   useAutoCierre(mensaje, cerrarMensaje, (textos?.segundosAutoCierre ?? 5) * 1000);
 
   function abrirNuevo() {
+    setErrorFormulario("");
     setEditando({});
   }
 
   function abrirEditar(item) {
+    setErrorFormulario("");
     setEditando(item);
   }
 
@@ -23,24 +27,43 @@ export function useCrud(datos, textos) {
     setEditando(null);
   }
 
-  function guardar(valores) {
-    if (editando && editando.id !== undefined) {
-      datos.actualizar(editando.id, valores);
-      setMensaje(textos.mensajes.actualizado);
-    } else {
-      datos.crear(valores);
-      setMensaje(textos.mensajes.creado);
+  async function guardar(valores) {
+    if (ocupado) return;
+    setOcupado(true);
+    setErrorFormulario("");
+    try {
+      if (editando?.id !== undefined) {
+        await datos.actualizar(editando.id, valores);
+        setMensaje(textos.mensajes.actualizado);
+      } else {
+        await datos.crear(valores);
+        setMensaje(textos.mensajes.creado);
+      }
+      cancelar();
+    } catch (fallo) {
+      setErrorFormulario(fallo.response?.data?.mensaje ?? "No se pudo guardar el registro.");
+    } finally {
+      setOcupado(false);
     }
-    cancelar();
   }
 
-  function eliminar(id) {
-    datos.eliminar(id);
-    setMensaje(textos.mensajes.eliminado);
+  async function eliminar(id) {
+    if (ocupado) return;
+    setOcupado(true);
+    try {
+      await datos.eliminar(id);
+      setMensaje(textos.mensajes.eliminado);
+    } catch (fallo) {
+      setMensaje({ texto: fallo.response?.data?.mensaje ?? "No se pudo eliminar el registro.", variante: "danger" });
+    } finally {
+      setOcupado(false);
+    }
   }
 
   return {
     editando,
+    ocupado,
+    errorFormulario,
     mensaje,
     abrirNuevo,
     abrirEditar,

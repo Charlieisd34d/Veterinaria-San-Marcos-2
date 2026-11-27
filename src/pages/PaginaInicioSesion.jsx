@@ -19,6 +19,9 @@ function PaginaInicioSesion() {
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
 
+  const regresar = state?.regresar;
+  const volverAlCatalogo = regresar === "/productos" || (typeof regresar === "string" && regresar.startsWith("/producto/"));
+  if (sesion && volverAlCatalogo) return <Navigate to={regresar} replace />;
   if (tieneRol(sesion, [ROLES.ADMIN])) return <Navigate to="/admin" replace />;
 
   function salir() {
@@ -49,6 +52,9 @@ function PaginaInicioSesion() {
         return;
       }
       setPassword("");
+      if (usuario.rol === ROLES.RECEPCIONISTA) {
+        navigate(volverAlCatalogo ? regresar : "/productos", { replace: true });
+      }
     } catch (fallo) {
       setError(fallo.response?.data?.mensaje ?? "No se pudo iniciar sesión. Verifica la conexión con la API.");
     } finally {

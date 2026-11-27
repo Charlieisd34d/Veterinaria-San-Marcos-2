@@ -4,7 +4,7 @@ import PerfilAdmin from "../components/organisms/PerfilAdmin";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { useSolicitudesAdministrativas } from "../hooks/useSolicitudesAdministrativas";
 import { obtenerSesion } from "../utils/autenticacion";
-import { useProductos } from "../context/ProductosContext";
+import { useProductos } from "../hooks/useCatalogo";
 import { contarPorEstado } from "../utils/solicitudes";
 import { filtrarCriticos } from "../utils/stock";
 
@@ -32,7 +32,7 @@ function PaginaAdminReportes() {
     completadas: contar("Completada", "Realizada"),
     canceladas: contar("Cancelada"),
     reprogramadas: contar("Reprogramada"),
-    criticos: filtrarCriticos(datosProductos.productos, criticos.umbral).length,
+    criticos: datosProductos.cargando || datosProductos.error ? "—" : filtrarCriticos(datosProductos.productos, criticos.umbral).length,
   };
 
   return (

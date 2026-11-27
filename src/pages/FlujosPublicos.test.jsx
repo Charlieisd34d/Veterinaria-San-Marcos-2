@@ -1,3 +1,4 @@
+import { simularApi } from "../test/simularApi";
 import { crearTokenPrueba } from "../test/tokenPrueba";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -7,8 +8,12 @@ import { guardarSesion } from "../utils/autenticacion";
 
 beforeEach(() => localStorage.clear());
 
+let restaurarApi;
+
 afterEach(() => {
   cleanup();
+  restaurarApi?.();
+  restaurarApi = null;
   vi.restoreAllMocks();
   window.history.replaceState(null, "", "/");
 });
@@ -27,12 +32,16 @@ function simularFalloDeGuardado(clave) {
   });
 }
 
-it("permite elegir la cantidad desde el catálogo y reintentar el pedido si falla el guardado", () => {
+it("permite elegir la cantidad desde el catálogo y reintentar el pedido si falla el guardado", async () => {
   const producto = { id: 12, nombre: "Alimento de prueba", categoria: "Alimento", precio: 2500 };
-  localStorage.setItem("productos", JSON.stringify([producto]));
+  guardarSesion({ token: crearTokenPrueba(), usuario: { rol: "CLIENTE" } });
+  restaurarApi = simularApi(({ url }) => {
+    if (url === "/productos") return [producto];
+    if (url === "/productos/12") return producto;
+  });
   abrir("/productos");
-  fireEvent.click(screen.getByRole("link", { name: "Ver detalle" }));
-  fireEvent.change(screen.getByRole("spinbutton", { name: "Cantidad" }), { target: { value: "2" } });
+  fireEvent.click(await screen.findByRole("link", { name: "Ver detalle" }));
+  fireEvent.change(await screen.findByRole("spinbutton", { name: "Cantidad" }), { target: { value: "2" } });
   fireEvent.click(screen.getByRole("button", { name: "Añadir al carrito" }));
 
   abrir("/carrito");
@@ -55,16 +64,18 @@ it("permite elegir la cantidad desde el catálogo y reintentar el pedido si fall
 
   guardarSesion({ token: crearTokenPrueba(), usuario: { rol: "ADMIN" } });
   abrir("/admin/solicitudes");
-  const fila = screen.getByText("Pedido Tienda: Alimento de prueba (x2)").closest("tr");
+  const fila = (await screen.findByText("Pedido Tienda: Alimento de prueba (x2)")).closest("tr");
   fireEvent.click(within(fila).getByRole("button", { name: "Ver comprobante" }));
-  expect(screen.getByText("Pedido Tienda: Alimento de prueba (x2)")).toBeInTheDocument();
+  expect(await screen.findByText("Pedido Tienda: Alimento de prueba (x2)")).toBeInTheDocument();
 });
 
-it("ofrece volver al catálogo cuando el identificador de producto es desconocido", () => {
+it("ofrece volver al catálogo cuando el identificador de producto es desconocido", async () => {
+  restaurarApi = simularApi();
+  guardarSesion({ token: crearTokenPrueba(), usuario: { rol: "CLIENTE" } });
   abrir("/producto/inexistente");
-  expect(screen.getByRole("heading", { name: "Producto no encontrado" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Producto no encontrado" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("link", { name: "Volver al catálogo" }));
-  expect(screen.getByRole("heading", { name: "Nuestros Productos" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Nuestros Productos" })).toBeInTheDocument();
 });
 
 it("abre el contenido del artículo seleccionado y permite cerrarlo", () => {

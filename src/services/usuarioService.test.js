@@ -3,7 +3,7 @@ import { guardarSesion, obtenerSesion } from "../utils/autenticacion";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "./api";
 import { iniciarSesion, registrarAdministrador, registrarUsuario } from "./authService";
-import { actualizarUsuario, desactivarUsuario, listarUsuarios } from "./usuarioService";
+import { actualizarUsuario, desactivarUsuario, listarUsuarios, obtenerUsuario } from "./usuarioService";
 import { crearActualizacionUsuarioDto, crearLoginDto, crearRegistroUsuarioDto } from "../dto/usuarioDto";
 
 const usuario = { id: 1, nombre: "Ana", correo: "ana@test.cl", rol: "CLIENTE", activo: true };
@@ -74,10 +74,19 @@ describe("API de usuarios", () => {
     expect(peticion.headers.get("Authorization")).toBe(`Bearer ${token}`);
   });
 
+  it("consulta un usuario por ID y autoriza con Bearer", async () => {
+    responder.mockReturnValue(usuario);
+
+    expect(await obtenerUsuario(1, token)).toEqual(usuario);
+    const [peticion] = responder.mock.lastCall;
+    expect(peticion).toMatchObject({ method: "get", url: "/usuarios/1" });
+    expect(peticion.headers.get("Authorization")).toBe(`Bearer ${token}`);
+  });
+
   it("edita solo nombre y correo con autorización", async () => {
     responder.mockReturnValue(usuario);
 
-    expect(await actualizarUsuario(1, crearActualizacionUsuarioDto(formulario), token)).toEqual(usuario);
+    expect(await actualizarUsuario(1, crearActualizacionUsuarioDto({ ...formulario, rol: undefined }), token)).toEqual(usuario);
     const [peticion] = responder.mock.lastCall;
     expect(peticion).toMatchObject({ method: "put", url: "/usuarios/1" });
     expect(peticion.headers.get("Authorization")).toBe(`Bearer ${token}`);

@@ -1,3 +1,4 @@
+import { simularApi } from "../test/simularApi";
 import { crearTokenPrueba } from "../test/tokenPrueba";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -9,11 +10,24 @@ import { guardarSesion } from "../utils/autenticacion";
 
 vi.mock("../services/usuarioService", () => ({ listarUsuarios: vi.fn() }));
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  restaurarApi = simularApi(({ url }) => {
+    if (url === "/productos") return productos;
+  });
+});
+
+let productos = [];
+
+
+let restaurarApi;
 
 afterEach(() => {
   cleanup();
+  restaurarApi?.();
+  restaurarApi = null;
   window.history.replaceState(null, "", "/");
+  productos = [];
   vi.resetAllMocks();
 });
 
@@ -56,7 +70,7 @@ it("reutiliza el mismo folio en el comprobante del cliente y en el panel adminis
 
   iniciarSesion(201, "ADMIN");
   abrir("/admin/solicitudes");
-  const fila = screen.getByText(folio).closest("tr");
+  const fila = (await screen.findByText(folio)).closest("tr");
   expect(within(fila).getByText("Ana de prueba")).toBeInTheDocument();
   expect(within(fila).getByText("Consulta general")).toBeInTheDocument();
   await act(() => fireEvent.click(within(fila).getByRole("button", { name: "Ver comprobante" })));
@@ -65,7 +79,7 @@ it("reutiliza el mismo folio en el comprobante del cliente y en el panel adminis
 });
 
 async function confirmarOperacion(nombre, fecha) {
-  await act(() => fireEvent.click(screen.getByRole("button", { name: nombre })));
+  fireEvent.click(await screen.findByRole("button", { name: nombre }));
   const dialogo = within(screen.getByRole("dialog"));
   if (fecha) {
     await act(() => fireEvent.change(dialogo.getByLabelText("Nueva fecha"), { target: { value: fecha } }));
@@ -96,7 +110,7 @@ it("actualiza el mismo registro al aprobar, postergar, completar y eliminar una 
   expect(screen.getByText("Reprogramada", { exact: true })).toBeInTheDocument();
 
   abrir("/admin/reporte");
-  verificarTotal("Solicitudes totales", 1);
+  await waitFor(() => verificarTotal("Solicitudes totales", 1));
   verificarTotal("Reprogramadas", 1);
   expect(screen.getByText("Gabriela Administradora")).toBeInTheDocument();
   expect(screen.getByText("cuenta-201@ejemplo.cl")).toBeInTheDocument();
@@ -106,12 +120,12 @@ it("actualiza el mismo registro al aprobar, postergar, completar y eliminar una 
     iniciarSesion(202, "ADMIN", "Otra administradora");
     window.dispatchEvent(new StorageEvent("storage", { key: "admin_autenticado" }));
   });
-  expect(screen.getByText("Otra administradora")).toBeInTheDocument();
+  expect(await screen.findByText("Otra administradora")).toBeInTheDocument();
   expect(screen.queryByText("Gabriela Administradora")).not.toBeInTheDocument();
 
   listarUsuarios.mockResolvedValue([{ id: 201, rol: "ADMIN" }, { id: 101, rol: "CLIENTE" }]);
   abrir("/admin");
-  verificarTotal("Solicitudes", 1);
+  await waitFor(() => verificarTotal("Solicitudes", 1));
   verificarTotal("Fichas de clientes", 0);
   await waitFor(() => verificarTotal("Usuarios", 2));
   verificarTotal("Cuentas de clientes", 1);
@@ -127,12 +141,12 @@ it("actualiza el mismo registro al aprobar, postergar, completar y eliminar una 
   await confirmarOperacion("Marcar completada");
   expect(screen.getByText("Completada", { exact: true })).toBeInTheDocument();
   await confirmarOperacion("Eliminar cita");
-  expect(screen.getByRole("status")).toHaveTextContent("Cita eliminada.");
+  expect(await screen.findByText("Cita eliminada.")).toBeInTheDocument();
   expect(screen.queryByText(cita.id)).not.toBeInTheDocument();
 
   iniciarSesion(101);
   abrir(`/historial-citas/${cita.id}`);
-  expect(screen.getByText("No existe una solicitud con ese número.")).toBeInTheDocument();
+  expect(await screen.findByText("No existe una solicitud con ese número.")).toBeInTheDocument();
 });
 
 it("redirige al inicio de sesión cuando falta una sesión vigente", () => {
@@ -141,20 +155,20 @@ it("redirige al inicio de sesión cuando falta una sesión vigente", () => {
   expect(screen.getByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
 });
 
-it("muestra acceso denegado al cliente que entra por URL a administración", () => {
+it("muestra acceso denegado al cliente que entra por URL a administración", async () => {
   iniciarSesion(101, "CLIENTE");
   abrir("/admin/solicitudes");
-  expect(screen.getByRole("heading", { name: "Acceso denegado" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Acceso denegado" })).toBeInTheDocument();
 });
 
-it("sale de una página protegida cuando el JWT vence con la aplicación abierta", () => {
+it("sale de una página protegida cuando el JWT vence con la aplicación abierta", async () => {
   vi.useFakeTimers();
   try {
     guardarSesion({
       token: crearTokenPrueba(Math.floor(Date.now() / 1000) + 2),
       usuario: { id: 201, rol: "ADMIN" },
     });
-    abrir("/admin/solicitudes");
+    await act(async () => abrir("/admin/solicitudes"));
     expect(window.location.pathname).toBe("/admin/solicitudes");
     act(() => vi.advanceTimersByTime(2000));
     expect(window.location.pathname).toBe("/iniciar-sesion");
@@ -164,7 +178,7 @@ it("sale de una página protegida cuando el JWT vence con la aplicación abierta
   }
 });
 
-it("abre un comprobante desde Mis citas y trata los folios inexistentes", () => {
+it("abre un comprobante desde Mis citas y trata los folios inexistentes", async () => {
   iniciarSesion(101);
   const cita = guardarCita({ servicio: "Control anual", fecha: "2099-12-01" }, "101");
   abrir("/historial-citas");
@@ -174,23 +188,23 @@ it("abre un comprobante desde Mis citas y trata los folios inexistentes", () => 
 
   iniciarSesion(201, "ADMIN");
   abrir("/admin/solicitudes/inexistente");
-  expect(screen.getByText("No existe una solicitud con ese número.")).toBeInTheDocument();
+  expect(await screen.findByText("No existe una solicitud con ese número.")).toBeInTheDocument();
 });
 
 it("muestra en el resumen tantos ítems críticos como productos lista el módulo", async () => {
   iniciarSesion(201, "ADMIN");
   listarUsuarios.mockResolvedValue([]);
-  localStorage.setItem("productos", JSON.stringify([
+  productos = [
     { id: 1, nombre: "Alimento A", categoria: "Alimento", stock: 5 },
     { id: 2, nombre: "Alimento B", categoria: "Alimento", stock: 8 },
     { id: 3, nombre: "Alimento C", categoria: "Alimento", stock: 20 },
-  ]));
+  ];
   abrir("/admin");
   await waitFor(() => verificarTotal("Usuarios", 0));
-  verificarTotal("Ítems críticos", 2);
+  await waitFor(() => verificarTotal("Ítems críticos", 2));
   const tarjeta = screen.getByText("Ítems críticos", { selector: "small" }).closest(".card");
   fireEvent.click(within(tarjeta).getByRole("button", { name: "Ver módulo" }));
-  const filas = within(screen.getByRole("table")).getAllByRole("row").slice(1);
+  const filas = within(await screen.findByRole("table")).getAllByRole("row").slice(1);
   expect(filas).toHaveLength(2);
   expect(filas[0]).toHaveTextContent("Alimento A");
   expect(filas[1]).toHaveTextContent("Alimento B");

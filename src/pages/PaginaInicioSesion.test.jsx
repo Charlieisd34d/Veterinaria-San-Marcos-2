@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PaginaInicioSesion from "./PaginaInicioSesion";
 import PaginaRegistro from "./PaginaRegistro";
 import { iniciarSesion, registrarUsuario } from "../services/authService";
-import { estaAutenticado, obtenerSesion } from "../utils/autenticacion";
+import { estaAutenticado, guardarSesion, obtenerSesion } from "../utils/autenticacion";
 
 vi.mock("../services/authService", () => ({ iniciarSesion: vi.fn(), registrarUsuario: vi.fn() }));
 
@@ -21,6 +21,7 @@ function abrirRuta(ruta = "/iniciar-sesion") {
         <Routes>
           <Route path="/iniciar-sesion" element={<PaginaInicioSesion />} />
           <Route path="/registro" element={<PaginaRegistro />} />
+          <Route path="/productos" element={<h1>Catálogo</h1>} />
           <Route path="/admin" element={<h1>Panel administrativo</h1>} />
         </Routes>
       </MemoryRouter>
@@ -94,6 +95,30 @@ it("registra una cuenta pública, inicia sesión como cliente y permite cerrarla
   expect(estaAutenticado()).toBe(false);
 
   await act(() => fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" })));
+  expect(obtenerSesion()).toBeNull();
+  expect(screen.getByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
+});
+
+
+it("dirige a Recepcionista al catálogo después del login", async () => {
+  iniciarSesion.mockResolvedValue({
+    token: crearTokenPrueba(),
+    usuario: { id: 2, correo: "ana@test.cl", rol: "RECEPCIONISTA" },
+  });
+
+  abrirRuta();
+  await enviarFormulario();
+
+  expect(screen.getByRole("heading", { name: "Catálogo" })).toBeInTheDocument();
+  expect(estaAutenticado()).toBe(false);
+});
+
+it("permite a Recepcionista abrir su sesión y cerrarla", async () => {
+  guardarSesion({ token: crearTokenPrueba(), usuario: { id: 2, rol: "RECEPCIONISTA" } });
+  abrirRuta();
+
+  fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
+
   expect(obtenerSesion()).toBeNull();
   expect(screen.getByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
 });

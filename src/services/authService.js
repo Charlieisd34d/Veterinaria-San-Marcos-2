@@ -16,3 +16,11 @@ export async function registrarAdministrador(dto, token) {
   });
   return respuesta.data;
 }
+
+export async function consultarSesion(token, signal) {
+  const respuesta = await api.get("/auth/me", {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+  return respuesta.data;
+}

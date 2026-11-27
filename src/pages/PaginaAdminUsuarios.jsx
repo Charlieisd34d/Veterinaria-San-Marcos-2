@@ -4,13 +4,26 @@ import SeccionCrud from "../components/organisms/SeccionCrud";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { crearActualizacionUsuarioDto, crearRegistroUsuarioDto } from "../dto/usuarioDto";
 import { registrarAdministrador } from "../services/authService";
-import { actualizarUsuario, desactivarUsuario, listarUsuarios } from "../services/usuarioService";
+import { actualizarUsuario, desactivarUsuario, listarUsuarios, obtenerUsuario } from "../services/usuarioService";
 import { useSesion } from "../hooks/useSesion";
+import { cerrarSesion, guardarSesion, obtenerSesion } from "../utils/autenticacion";
+import { ROLES } from "../utils/permisos";
 
 import textos from "../data/admin/textosAdmin.json";
 import config from "../data/admin/usuariosConfig.json";
 
 const campoPassword = { id: "password", etiqueta: "Contraseña", tipo: "password", minLength: 8 };
+const campoRol = {
+  id: "rol",
+  etiqueta: "Rol",
+  opcional: true,
+  opciones: [
+    { valor: "", texto: "Conservar rol actual" },
+    { valor: ROLES.ADMIN, texto: "Administrador" },
+    { valor: ROLES.RECEPCIONISTA, texto: "Recepcionista" },
+    { valor: ROLES.CLIENTE, texto: "Cliente" },
+  ],
+};
 const textosUsuarios = { ...textos, eliminar: "Desactivar" };
 
 function presentarUsuarios(usuarios) {
@@ -21,7 +34,8 @@ function presentarUsuarios(usuarios) {
 }
 
 function PaginaAdminUsuarios() {
-  const token = useSesion()?.token;
+  const sesion = useSesion();
+  const token = sesion?.token;
   const [usuarios, setUsuarios] = useState([]);
   const [editando, setEditando] = useState(null);
   const [mensaje, setMensaje] = useState(null);
@@ -63,6 +77,20 @@ function PaginaAdminUsuarios() {
     setEditando(usuario);
   }
 
+  async function abrirEdicion(fila) {
+    if (operando) return;
+    setOperando(true);
+    setMensaje(null);
+    try {
+      abrirFormulario(await obtenerUsuario(fila.id, token));
+    } catch (fallo) {
+      const texto = fallo.response?.status === 404 ? "El usuario ya no existe." : "No se pudo consultar el usuario.";
+      manejarError(fallo, (mensajeError) => setMensaje({ texto: mensajeError, variante: "danger" }), texto);
+    } finally {
+      setOperando(false);
+    }
+  }
+
   function manejarError(fallo, mostrarError, texto) {
     if (fallo.response?.status === 403) {
       mostrarError("Tu cuenta no tiene permiso para realizar esta operación.");
@@ -85,8 +113,11 @@ function PaginaAdminUsuarios() {
         setCargando(true);
         setRevisionUsuarios((revision) => revision + 1);
       } else {
-        const usuario = await actualizarUsuario(id, crearActualizacionUsuarioDto(valores), token);
+        const usuario = await actualizarUsuario(id, crearActualizacionUsuarioDto({ ...valores, rol: valores.rol === editando.rol ? "" : valores.rol }), token);
         setUsuarios((lista) => lista.map((fila) => fila.id === id ? usuario : fila));
+        if (sesion?.usuario.id === id && obtenerSesion()?.token === token) {
+          guardarSesion({ token, usuario });
+        }
       }
       setMensaje(id == null ? textos.mensajes.creado : textos.mensajes.actualizado);
       setEditando(null);
@@ -104,6 +135,7 @@ function PaginaAdminUsuarios() {
     setMensaje(null);
     try {
       await desactivarUsuario(id, token);
+      if (sesion?.usuario.id === id) cerrarSesion(token);
       setUsuarios((lista) => lista.map((fila) => fila.id === id ? { ...fila, activo: false } : fila));
       setMensaje({ texto: "Usuario desactivado.", variante: "success" });
     } catch (fallo) {
@@ -113,9 +145,13 @@ function PaginaAdminUsuarios() {
     }
   }
 
-  const configFormulario = editando?.id == null
-    ? { ...config, campos: [...config.campos, campoPassword] }
-    : config;
+  const configFormulario = {
+    ...config,
+    campos: [...config.campos, editando?.id == null ? campoPassword : campoRol],
+  };
+  const valoresEdicion = editando?.id != null && !Object.values(ROLES).includes(editando.rol)
+    ? { ...editando, rol: "" }
+    : editando;
 
   return (
     <PlantillaAdmin mensaje={mensaje} onCerrarMensaje={() => setMensaje(null)}>
@@ -123,13 +159,13 @@ function PaginaAdminUsuarios() {
         config={configFormulario}
         textos={textosUsuarios}
         filas={presentarUsuarios(usuarios)}
-        editando={editando}
+        editando={valoresEdicion}
         ocupado={cargando || operando}
         textoVacio={cargando ? "Cargando usuarios…" : textos.vacio}
         errorFormulario={errorFormulario}
         textoNuevo="Crear administrador"
         onNuevo={() => abrirFormulario({})}
-        onEditar={abrirFormulario}
+        onEditar={abrirEdicion}
         puedeEliminar={(usuario) => usuario.activo}
         onEliminar={desactivar}
         onGuardar={guardar}

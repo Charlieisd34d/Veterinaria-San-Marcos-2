@@ -3,9 +3,8 @@ import { useEffect, useState } from "react";
 import PlantillaAdmin from "../components/templates/PlantillaAdmin";
 import PanelResumen from "../components/organisms/PanelResumen";
 import { useTituloPagina } from "../hooks/useTituloPagina";
-import { useProductos } from "../context/ProductosContext";
+import { useCategorias, useProductos } from "../hooks/useCatalogo";
 import { useSolicitudesAdministrativas } from "../hooks/useSolicitudesAdministrativas";
-import { useCategorias } from "../context/CategoriasContext";
 import { useClientes } from "../context/ClientesContext";
 import { filtrarClientesRegistrados } from "../services/clienteService";
 import { listarUsuarios } from "../services/usuarioService";
@@ -17,7 +16,7 @@ import criticos from "../data/admin/criticosConfig.json";
 
 function PaginaAdminResumen() {
   const navigate = useNavigate();
-  const { productos } = useProductos();
+  const { productos, cargando, error } = useProductos();
   const { filas: solicitudes, error: errorSolicitudes } = useSolicitudesAdministrativas();
   const datosCategorias = useCategorias();
   const datosClientes = useClientes();
@@ -57,9 +56,9 @@ function PaginaAdminResumen() {
 
   const totales = {
     solicitudes: errorSolicitudes ? "—" : solicitudes.length,
-    productos: productos.length,
-    criticos: filtrarCriticos(productos, criticos.umbral).length,
-    categorias: datosCategorias.categorias.length,
+    productos: cargando || error ? "—" : productos.length,
+    criticos: cargando || error ? "—" : filtrarCriticos(productos, criticos.umbral).length,
+    categorias: datosCategorias.cargando || datosCategorias.error ? "—" : datosCategorias.categorias.length,
     clientes: filtrarClientesRegistrados(datosClientes.clientes).length,
     usuarios: totalesCuentas?.usuarios ?? "—",
     cuentasClientes: totalesCuentas?.clientes ?? "—",

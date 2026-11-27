@@ -1,5 +1,6 @@
 export const ROLES = {
   ADMIN: "ADMIN",
+  RECEPCIONISTA: "RECEPCIONISTA",
   CLIENTE: "CLIENTE",
 };
 

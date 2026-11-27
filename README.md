@@ -11,7 +11,7 @@ Aplicación web para la gestión de servicios, productos, solicitudes y administ
 - Almendra Gonzales - alm.gonzales@duocuc.cl
 
 ### Descripción del proyecto
-El sistema consiste en una SPA (Single Page Application) desarrollada en React para gestionar la experiencia de cliente y administración de una veterinaria. La plataforma permite consultar servicios, ver productos, agregar elementos al carrito, autenticarse como administrador y gestionar la información interna del negocio mediante la API de usuarios y datos locales para los demás módulos.
+El sistema consiste en una SPA (Single Page Application) desarrollada en React para gestionar la experiencia de cliente y administración de una veterinaria. La plataforma permite consultar servicios, ver productos, agregar elementos al carrito, autenticarse como administrador y gestionar la información interna del negocio mediante la API de usuarios y catálogo. Los clientes, las solicitudes y el carrito conservan persistencia local.
 
 ---
 
@@ -56,7 +56,7 @@ npm install
 
 ### Ejecución
 
-Inicia primero el backend Spring Boot de la rama [feat/migracion-spring-boot](https://github.com/DavidMiranda816/Caso-DSY1104-Fullstack-Veterinaria-San-Marco-Backend/tree/feat/migracion-spring-boot).
+Inicia primero el backend Spring Boot de la rama [feat/catalogo-y-permisos-frontend](https://github.com/DavidMiranda816/Caso-DSY1104-Fullstack-Veterinaria-San-Marco-Backend/tree/feat/catalogo-y-permisos-frontend).
 El frontend usa una instancia de Axios con `VITE_API_URL` como URL base, siguiendo el [ejemplo de clase](https://github.com/ProfeMike-sudo/dsy1104-productos-react-axios#ejecutar-en-ubuntu-ec2).
 
 En la instancia del frontend, copia `.env.example` a `.env.local` si aún no existe. Define la dirección de Spring Boot que puedas alcanzar desde tu navegador, con `/api` al final:
@@ -67,7 +67,7 @@ VITE_API_URL=http://IP_PUBLICA_BACKEND:8080/api
 
 Si reenvías el puerto de Spring Boot a tu computador mediante SSH, usa `http://localhost:8080/api` o el puerto local que hayas asignado. Si abres el frontend por HTTPS, usa una URL HTTPS para la API.
 
-En el backend, habilita CORS en Spring Security para el origen exacto desde el que abres el frontend, por ejemplo `http://localhost:5173` si usas un puerto reenviado. La configuración debe permitir `GET`, `POST`, `PUT`, `PATCH` y las cabeceras `Content-Type` y `Authorization`. Si usas la IP pública de EC2, permite el acceso al puerto `8080` desde la IP pública de tu computador.
+En el backend, habilita CORS en Spring Security para el origen exacto desde el que abres el frontend, por ejemplo `http://localhost:5173` si usas un puerto reenviado. La configuración debe permitir `GET`, `POST`, `PUT`, `PATCH`, `DELETE` y las cabeceras `Content-Type` y `Authorization`. Si usas la IP pública de EC2, permite el acceso al puerto `8080` desde la IP pública de tu computador.
 
 Inicia el frontend con `npm run dev` y abre la URL que indica Vite. Reinicia Vite al cambiar `.env.local`. Si publicas el frontend compilado, configura la variable antes de ejecutar `npm run build`.
 
@@ -109,13 +109,17 @@ Para ver el error de aserción y la salida distinta de cero, cambia temporalment
 
 Para probar el flujo público, abre `/registro`, crea una cuenta y luego ingresa con ese correo y contraseña en `/iniciar-sesion`.
 
-El panel requiere una cuenta activa con rol `ADMIN` en el backend. Desde **Administración → Usuarios → Crear administrador**, la aplicación usa `POST /api/auth/admin/registro`. El registro público crea cuentas con rol `CLIENTE`.
+El panel requiere una cuenta activa con rol `ADMIN`. Desde **Administración → Usuarios → Crear administrador**, la aplicación usa `POST /api/auth/admin/registro`. **Editar** consulta `GET /api/usuarios/{id}` y permite asignar `ADMIN`, `RECEPCIONISTA` o `CLIENTE`. El registro público crea cuentas con rol `CLIENTE`.
 
-El frontend lee el vencimiento `exp` del JWT para cerrar la sesión al expirar. Si una petición autenticada responde `401`, se cierra la sesión que usó esa petición. El servidor valida el JWT y los permisos de cada operación.
+El catálogo requiere una sesión activa. `RECEPCIONISTA` entra al catálogo tras iniciar sesión y puede consultarlo. La gestión de usuarios y los cambios en productos y categorías requieren `ADMIN`.
+
+El frontend lee el vencimiento `exp` del JWT para cerrar la sesión al expirar y consulta `GET /api/auth/me` al entrar al catálogo o a una ruta administrativa. Si una petición autenticada responde `401`, se cierra la sesión que usó esa petición. El servidor valida el JWT y los permisos de cada operación.
 
 ### Contratos pendientes para la Evaluación 3
 
-El frontend usa las rutas de autenticación y usuarios publicadas en `main` del backend. Para conectar la consulta de usuario por ID, la revalidación general, los permisos de los demás roles y el catálogo y las solicitudes con `/v1`, se necesita el contrato backend consolidado. La API debe definir también qué conflicto de negocio en solicitudes devuelve `409`. El catálogo y las solicitudes conservan su persistencia local mientras tanto.
+La rama backend de integración publica autenticación, usuarios, productos y categorías bajo `/api`. Los productos y categorías se leen de la base del backend, por lo que el catálogo de una base vacía aparecerá vacío. Los productos previos de `localStorage` no se transfieren de forma automática.
+
+El prefijo `/api/v1`, las operaciones de citas y fichas para Recepcionista y el contrato de solicitudes con su regla de conflicto `409` quedan pendientes. Las solicitudes siguen guardándose de forma local.
 
 ---
 
@@ -192,7 +196,7 @@ El sistema de Veterinaria San Marcos se integra con tecnologías de software que
 
 #### 2. LocalStorage del navegador
 - Descripción: almacenamiento local del navegador para simular persistencia de datos.
-- Propósito: guardar información de productos, solicitudes, clientes, categorías y carrito.
+- Propósito: guardar información de solicitudes, clientes y carrito.
 - Formato: JSON almacenado en el navegador.
 
 #### 3. React Router DOM
@@ -208,9 +212,9 @@ El sistema de Veterinaria San Marcos se integra con tecnologías de software que
 - Protocolo: HTTP local del entorno de desarrollo.
 
 #### 2. Arquitectura de intercambio de datos
-- Axios conecta el inicio de sesión y la administración de usuarios con la API Spring Boot.
+- Axios conecta la autenticación, la administración de usuarios y el catálogo con la API Spring Boot.
 - Los DTO preparan los cuerpos de las solicitudes en `src/dto`. Las páginas administran estado y errores y pasan los datos a los componentes por props.
-- Productos, categorías, clientes, solicitudes y carrito usan persistencia local.
+- Clientes, solicitudes y carrito usan persistencia local.
 
 #### 3. Seguridad y acceso
 - El frontend conserva el JWT de la sesión administrativa y envía la cabecera `Authorization: Bearer` en las operaciones protegidas.

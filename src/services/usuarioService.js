@@ -20,3 +20,10 @@ export async function desactivarUsuario(id, token) {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
+
+export async function obtenerUsuario(id, token) {
+  const respuesta = await api.get(`/usuarios/${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return respuesta.data;
+}

@@ -7,12 +7,13 @@ function crearValoresIniciales(campos, item) {
   const datos = item || {};
   const valores = {};
   campos.forEach((campo) => {
-    valores[campo.id] = datos[campo.id] === undefined ? "" : String(datos[campo.id]);
+    valores[campo.id] = datos[campo.id] == null ? "" : String(datos[campo.id]);
   });
   return valores;
 }
 
 function validarCampo(campo, valor) {
+  if (campo.opcional && !valor.trim()) return "";
   const errorObligatorio = validarObligatorio(valor);
   if (errorObligatorio) {
     return errorObligatorio;
@@ -24,7 +25,8 @@ function validarCampo(campo, valor) {
     return validarCorreo(valor);
   }
   if (campo.tipo === "number") {
-    return validarNumero(valor, 0);
+    return validarNumero(valor, campo.min ?? 0) ||
+      (campo.entero && !Number.isInteger(Number(valor)) ? "Ingresa un número entero." : "");
   }
   return "";
 }
@@ -73,6 +75,7 @@ function FormularioAdmin(props) {
           id={campo.id}
           etiqueta={campo.etiqueta}
           tipo={campo.tipo}
+          opciones={campo.opciones}
           placeholder={campo.placeholder}
           value={valores[campo.id]}
           error={errores[campo.id]}

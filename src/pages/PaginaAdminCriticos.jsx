@@ -1,7 +1,7 @@
 import PlantillaAdmin from "../components/templates/PlantillaAdmin";
 import SeccionListado from "../components/organisms/SeccionListado";
 import { useTituloPagina } from "../hooks/useTituloPagina";
-import { useProductos } from "../context/ProductosContext";
+import { useProductos } from "../hooks/useCatalogo";
 import { filtrarCriticos } from "../utils/stock";
 
 import textos from "../data/admin/textosAdmin.json";
@@ -19,7 +19,7 @@ function PaginaAdminCriticos() {
         descripcion={config.descripcion}
         columnas={config.columnas}
         filas={filtrarCriticos(datos.productos, config.umbral)}
-        textoVacio={textos.vacio}
+        textoVacio={datos.error || (datos.cargando ? "Cargando productos…" : textos.vacio)}
       />
     </PlantillaAdmin>
   );

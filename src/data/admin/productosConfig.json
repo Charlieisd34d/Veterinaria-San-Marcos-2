@@ -11,7 +11,9 @@
   "campos": [
     { "id": "nombre", "etiqueta": "Nombre", "tipo": "text", "placeholder": "Alimento premium 15 kg" },
     { "id": "categoria", "etiqueta": "Categoría", "tipo": "text", "placeholder": "Alimento" },
-    { "id": "precio", "etiqueta": "Precio", "tipo": "number", "placeholder": "25000" },
-    { "id": "stock", "etiqueta": "Stock", "tipo": "number", "placeholder": "10" }
+    { "id": "precio", "etiqueta": "Precio", "tipo": "number", "placeholder": "25000", "min": 0.01 },
+    { "id": "stock", "etiqueta": "Stock", "tipo": "number", "placeholder": "10", "entero": true },
+    { "id": "descripcion", "etiqueta": "Descripción", "tipo": "text", "opcional": true },
+    { "id": "imagen", "etiqueta": "URL de imagen", "tipo": "text", "opcional": true }
   ]
 }

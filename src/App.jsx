@@ -1,9 +1,7 @@
-import { BrowserRouter, Link, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { CarritoProvider } from "./context/CarritoContext";
-import { CategoriasProvider } from "./context/CategoriasContext";
 import { ClientesProvider } from "./context/ClientesContext";
 import { SolicitudesProvider } from "./context/SolicitudesContext";
-import { ProductosProvider } from "./context/ProductosContext";
 import PaginaInicio from "./pages/PaginaInicio";
 import PaginaServicios from "./pages/PaginaServicios";
 import PaginaAdminResumen from "./pages/PaginaAdminResumen";
@@ -26,67 +24,77 @@ import PaginaIniciarSesion from "./pages/PaginaInicioSesion";
 import PaginaRegistro from "./pages/PaginaRegistro";
 import { ComprobanteCitaCliente, ComprobanteSolicitudAdmin } from "./pages/PaginaSolicitudDetalle";
 import PaginaHistorialCitas from "./pages/PaginaHistorialCitas";
+import { useRevalidacionSesion } from "./hooks/useRevalidacionSesion";
 import { useSesion, useVencimientoSesion } from "./hooks/useSesion";
 import { ROLES, tieneRol } from "./utils/permisos";
 
-function RutaAdminProtegida({ children }) {
+function RutaProtegida({ children, roles }) {
   const sesion = useSesion();
-  if (!sesion) return <Navigate to="/iniciar-sesion" replace />;
-  if (!tieneRol(sesion, [ROLES.ADMIN])) {
+  const { pathname, key } = useLocation();
+  const { respuesta, reintentar } = useRevalidacionSesion(sesion?.token, key);
+  if (!sesion) return <Navigate to="/iniciar-sesion" state={{ regresar: pathname }} replace />;
+  if (!respuesta) return <p className="container py-5" role="status">Verificando sesión…</p>;
+  if (respuesta.error) {
+    return (
+      <main className="container py-5">
+        <p role="alert">{respuesta.error}</p>
+        <button type="button" className="btn btn-outline-success" onClick={reintentar}>Reintentar</button>
+      </main>
+    );
+  }
+  if (roles && (!tieneRol(respuesta, roles) || !tieneRol(sesion, roles))) {
     return (
       <main className="container py-5">
         <h1>Acceso denegado</h1>
         <p>Tu cuenta no tiene acceso a la administración.</p>
-        <Link to="/">Volver al inicio</Link>
+        <Link to="/productos">Volver al catálogo</Link>
       </main>
     );
   }
   return children;
 }
 
+const rolesAdministracion = [ROLES.ADMIN];
+
 function App() {
   useVencimientoSesion();
 
   return (
     <CarritoProvider>
-      <ProductosProvider>
-        <CategoriasProvider>
-          <ClientesProvider>
-            <SolicitudesProvider>
-              <BrowserRouter>
-                <Routes>
-                  <Route path="/" element={<PaginaInicio />} />
-                  <Route path="/servicios" element={<PaginaServicios />} />
-                  <Route path="/historial-citas" element={<PaginaHistorialCitas />} />
-                  <Route path="/historial-citas/:id" element={<ComprobanteCitaCliente />} />
-                  <Route path="/productos" element={<PaginaProductos />} />
-                  <Route path="/producto/:id" element={<PaginaDetalleProducto />} />
-                  <Route path="/nosotros" element={<PaginaNosotros />} />
-                  <Route path="/contacto" element={<PaginaContacto />} />
-                  <Route path="/blog" element={<PaginaBlog />} />
-                  <Route path="/carrito" element={<PaginaCarrito />} />
-                  <Route path="/iniciar-sesion" element={<PaginaIniciarSesion />} />
-                  <Route path="/registro" element={<PaginaRegistro />} />
+      <ClientesProvider>
+        <SolicitudesProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<PaginaInicio />} />
+              <Route path="/servicios" element={<PaginaServicios />} />
+              <Route path="/historial-citas" element={<PaginaHistorialCitas />} />
+              <Route path="/historial-citas/:id" element={<ComprobanteCitaCliente />} />
+              <Route path="/productos" element={<RutaProtegida><PaginaProductos /></RutaProtegida>} />
+              <Route path="/producto/:id" element={<RutaProtegida><PaginaDetalleProducto /></RutaProtegida>} />
+              <Route path="/nosotros" element={<PaginaNosotros />} />
+              <Route path="/contacto" element={<PaginaContacto />} />
+              <Route path="/blog" element={<PaginaBlog />} />
+              <Route path="/carrito" element={<PaginaCarrito />} />
+              <Route path="/iniciar-sesion" element={<PaginaIniciarSesion />} />
+              <Route path="/registro" element={<PaginaRegistro />} />
 
-                  <Route path="/admin" element={<RutaAdminProtegida><PaginaAdminResumen /></RutaAdminProtegida>} />
-                  <Route path="/admin/solicitudes" element={<RutaAdminProtegida><PaginaAdminSolicitudes /></RutaAdminProtegida>} />
-                  <Route path="/admin/solicitudes/:id" element={<RutaAdminProtegida><ComprobanteSolicitudAdmin /></RutaAdminProtegida>} />
-                  <Route path="/admin/productos" element={<RutaAdminProtegida><PaginaAdminProductos /></RutaAdminProtegida>} />
-                  <Route path="/admin/categorias" element={<RutaAdminProtegida><PaginaAdminCategorias /></RutaAdminProtegida>} />
-                  <Route path="/admin/clientes" element={<RutaAdminProtegida><PaginaAdminClientes /></RutaAdminProtegida>} />
-                  <Route path="/admin/usuarios" element={<RutaAdminProtegida><PaginaAdminUsuarios /></RutaAdminProtegida>} />
-                  <Route path="/admin/historial" element={<RutaAdminProtegida><PaginaAdminHistorial /></RutaAdminProtegida>} />
-                  <Route path="/admin/reporte" element={<RutaAdminProtegida><PaginaAdminReporte /></RutaAdminProtegida>} />
-                  <Route path="/admin/reportes" element={<RutaAdminProtegida><PaginaAdminReporte /></RutaAdminProtegida>} />
-                  <Route path="/admin/criticos" element={<RutaAdminProtegida><PaginaAdminCriticos /></RutaAdminProtegida>} />
+              <Route path="/admin" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminResumen /></RutaProtegida>} />
+              <Route path="/admin/solicitudes" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminSolicitudes /></RutaProtegida>} />
+              <Route path="/admin/solicitudes/:id" element={<RutaProtegida roles={rolesAdministracion}><ComprobanteSolicitudAdmin /></RutaProtegida>} />
+              <Route path="/admin/productos" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminProductos /></RutaProtegida>} />
+              <Route path="/admin/categorias" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminCategorias /></RutaProtegida>} />
+              <Route path="/admin/clientes" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminClientes /></RutaProtegida>} />
+              <Route path="/admin/usuarios" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminUsuarios /></RutaProtegida>} />
+              <Route path="/admin/historial" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminHistorial /></RutaProtegida>} />
+              <Route path="/admin/reporte" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminReporte /></RutaProtegida>} />
+              <Route path="/admin/reportes" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminReporte /></RutaProtegida>} />
+              <Route path="/admin/criticos" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminCriticos /></RutaProtegida>} />
 
-                  <Route path="*" element={<PaginaNoEncontrada />} />
-                </Routes>
-              </BrowserRouter>
-            </SolicitudesProvider>
-          </ClientesProvider>
-        </CategoriasProvider>
-      </ProductosProvider>
+              <Route path="*" element={<PaginaNoEncontrada />} />
+            </Routes>
+          </BrowserRouter>
+        </SolicitudesProvider>
+      </ClientesProvider>
     </CarritoProvider>
   );
 }

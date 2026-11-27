@@ -51,8 +51,11 @@ function notificarCambioSesion() {
 export function guardarSesion(sesion) {
   const vigente = validarSesion(sesion);
   if (!vigente) return false;
-  localStorage.setItem(CLAVE_SESION, JSON.stringify(vigente));
-  notificarCambioSesion();
+  const serializada = JSON.stringify(vigente);
+  if (localStorage.getItem(CLAVE_SESION) !== serializada) {
+    localStorage.setItem(CLAVE_SESION, serializada);
+    notificarCambioSesion();
+  }
   return true;
 }
 
