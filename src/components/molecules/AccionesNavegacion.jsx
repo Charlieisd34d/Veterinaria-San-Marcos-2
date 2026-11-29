@@ -18,13 +18,11 @@ const AccionesNavegacion = ({
         activo={activoCarrito}
         claseIcono="bi bi-cart3"
       />
-      {textoBoton && (
-        <Boton
-          texto={textoBoton}
-          variante={varianteBoton}
-          onClick={onClickBoton}
-        />
-      )}
+      <Boton
+        texto={textoBoton}
+        variante={varianteBoton}
+        onClick={onClickBoton}
+      />
     </div>
   );
 };
