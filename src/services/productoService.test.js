@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import api from './api';
 import {
   listarProductos,
   crearProducto,
@@ -6,31 +7,59 @@ import {
   eliminarProducto,
 } from './productoService';
 
+let adapterOriginal;
+
 beforeEach(() => {
-  localStorage.clear();
+  adapterOriginal = api.defaults.adapter;
+});
+
+afterEach(() => {
+  api.defaults.adapter = adapterOriginal;
+  vi.restoreAllMocks();
 });
 
 describe('productoService', () => {
-  it('lista productos iniciales', () => {
-    const productos = listarProductos();
+  it('lista productos desde el backend', async () => {
+    api.defaults.adapter = async (config) => ({
+      config,
+      data: [{ id: 1, nombre: 'Collar', stock: 10, precio: 25000 }],
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+    });
 
-    expect(Array.isArray(productos)).toBe(true);
-    expect(productos.length).toBeGreaterThan(0);
+    const productos = await listarProductos('token');
+
+    expect(productos).toEqual([{ id: 1, nombre: 'Collar', stock: 10, precio: 25000 }]);
   });
 
-  it('crea un producto con id valido', () => {
-    const creado = crearProducto({ nombre: 'Collar anti pulgas', stock: 10, precio: 25000 });
+  it('crea un producto con id valido', async () => {
+    api.defaults.adapter = async (config) => ({
+      config,
+      data: { id: 7, nombre: 'Collar anti pulgas', stock: 10, precio: 25000 },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+    });
+
+    const creado = await crearProducto({ nombre: 'Collar anti pulgas', stock: 10, precio: 25000 }, 'token');
 
     expect(creado).toMatchObject({ nombre: 'Collar anti pulgas', stock: 10, precio: 25000 });
     expect(creado.id).toBeGreaterThan(0);
   });
 
-  it('actualiza y elimina un producto', () => {
-    const creado = crearProducto({ nombre: 'Shampoo', stock: 8, precio: 12000 });
-    const actualizado = actualizarProducto(creado.id, { stock: 15 });
-    eliminarProducto(creado.id);
+  it('actualiza y elimina un producto', async () => {
+    api.defaults.adapter = async (config) => ({
+      config,
+      data: config.method === 'delete' ? null : { id: 7, nombre: 'Shampoo', stock: 15, precio: 12000 },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+    });
 
-    expect(actualizado).toMatchObject({ id: creado.id, stock: 15 });
-    expect(listarProductos().some((item) => item.id === creado.id)).toBe(false);
+    const actualizado = await actualizarProducto(7, { stock: 15 }, 'token');
+    await eliminarProducto(7, 'token');
+
+    expect(actualizado).toMatchObject({ id: 7, stock: 15 });
   });
 });

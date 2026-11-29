@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import api from './api';
 import {
   listarCategorias,
   crearCategoria,
@@ -6,31 +7,58 @@ import {
   eliminarCategoria,
 } from './categoriaService';
 
+let adapterOriginal;
+
 beforeEach(() => {
-  localStorage.clear();
+  adapterOriginal = api.defaults.adapter;
+});
+
+afterEach(() => {
+  api.defaults.adapter = adapterOriginal;
 });
 
 describe('categoriaService', () => {
-  it('lista categorias iniciales', () => {
-    const categorias = listarCategorias();
+  it('lista categorias desde el backend', async () => {
+    api.defaults.adapter = async (config) => ({
+      config,
+      data: [{ id: 1, nombre: 'Medicamentos' }],
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+    });
 
-    expect(Array.isArray(categorias)).toBe(true);
-    expect(categorias.length).toBeGreaterThan(0);
+    const categorias = await listarCategorias('token');
+
+    expect(categorias).toEqual([{ id: 1, nombre: 'Medicamentos' }]);
   });
 
-  it('crea una categoria con id incremental', () => {
-    const nueva = crearCategoria({ nombre: 'Medicamentos' });
+  it('crea una categoria con id valido', async () => {
+    api.defaults.adapter = async (config) => ({
+      config,
+      data: { id: 7, nombre: 'Medicamentos' },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+    });
+
+    const nueva = await crearCategoria({ nombre: 'Medicamentos' }, 'token');
 
     expect(nueva).toMatchObject({ nombre: 'Medicamentos' });
     expect(nueva.id).toBeGreaterThan(0);
   });
 
-  it('actualiza y elimina una categoria', () => {
-    const creada = crearCategoria({ nombre: 'Limpieza' });
-    const actualizada = actualizarCategoria(creada.id, { nombre: 'Limpieza premium' });
-    eliminarCategoria(creada.id);
+  it('actualiza y elimina una categoria', async () => {
+    api.defaults.adapter = async (config) => ({
+      config,
+      data: config.method === 'delete' ? null : { id: 7, nombre: 'Limpieza premium' },
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+    });
 
-    expect(actualizada).toMatchObject({ id: creada.id, nombre: 'Limpieza premium' });
-    expect(listarCategorias().some((item) => item.id === creada.id)).toBe(false);
+    const actualizada = await actualizarCategoria(7, { nombre: 'Limpieza premium' }, 'token');
+    await eliminarCategoria(7, 'token');
+
+    expect(actualizada).toMatchObject({ id: 7, nombre: 'Limpieza premium' });
   });
 });

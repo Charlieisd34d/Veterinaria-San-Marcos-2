@@ -1,42 +1,21 @@
-import categoriasIniciales from "../data/admin/categoriasIniciales.json";
+import { categoriasApi } from "./catalogoApi";
 
-const CLAVE = "categorias";
-
-function leer() {
-  const guardado = localStorage.getItem(CLAVE);
-  if (guardado === null) {
-    localStorage.setItem(CLAVE, JSON.stringify(categoriasIniciales));
-    return [...categoriasIniciales];
-  }
-  return JSON.parse(guardado);
+export function listarCategorias(token, signal) {
+  return categoriasApi.listar(token, signal);
 }
 
-function guardar(lista) {
-  localStorage.setItem(CLAVE, JSON.stringify(lista));
+export function obtenerCategoria(id, token, signal) {
+  return categoriasApi.obtener(id, token, signal);
 }
 
-export function listarCategorias() {
-  return leer();
+export function crearCategoria(datos, token) {
+  return categoriasApi.crear(datos, token);
 }
 
-export function obtenerCategoria(id) {
-  return leer().find((c) => c.id === id) ?? null;
+export function actualizarCategoria(id, cambios, token) {
+  return categoriasApi.actualizar(id, cambios, token);
 }
 
-export function crearCategoria(datos) {
-  const lista = leer();
-  const nuevoId = Math.max(0, ...lista.map((c) => c.id)) + 1;
-  const nuevo = { ...datos, id: nuevoId };
-  guardar([...lista, nuevo]);
-  return nuevo;
-}
-
-export function actualizarCategoria(id, cambios) {
-  const lista = leer().map((c) => (c.id === id ? { ...c, ...cambios } : c));
-  guardar(lista);
-  return lista.find((c) => c.id === id) ?? null;
-}
-
-export function eliminarCategoria(id) {
-  guardar(leer().filter((c) => c.id !== id));
+export function eliminarCategoria(id, token) {
+  return categoriasApi.eliminar(id, token);
 }

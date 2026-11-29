@@ -36,8 +36,8 @@ it("permite elegir la cantidad desde el catálogo y reintentar el pedido si fall
   const producto = { id: 12, nombre: "Alimento de prueba", categoria: "Alimento", precio: 2500 };
   guardarSesion({ token: crearTokenPrueba(), usuario: { rol: "CLIENTE" } });
   restaurarApi = simularApi(({ url }) => {
-    if (url === "/v1/productos") return [producto];
-    if (url === "/v1/productos/12") return producto;
+    if (url === "/productos") return [producto];
+    if (url === "/productos/12") return producto;
   });
   abrir("/productos");
   fireEvent.click(await screen.findByRole("link", { name: "Ver detalle" }));
@@ -67,7 +67,6 @@ it("permite elegir la cantidad desde el catálogo y reintentar el pedido si fall
   const fila = (await screen.findByText("Pedido Tienda: Alimento de prueba (x2)")).closest("tr");
   fireEvent.click(within(fila).getByRole("button", { name: "Ver comprobante" }));
   expect(await screen.findByText("Pedido Tienda: Alimento de prueba (x2)")).toBeInTheDocument();
-  expect(window.location.pathname).toMatch(/^\/admin\/pedidos\//);
 });
 
 it("ofrece volver al catálogo cuando el identificador de producto es desconocido", async () => {

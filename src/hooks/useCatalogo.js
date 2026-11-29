@@ -1,5 +1,17 @@
 import { useEffect, useState } from "react";
-import { categoriasApi, productosApi } from "../services/catalogoApi";
+import {
+  actualizarCategoria,
+  crearCategoria,
+  eliminarCategoria,
+  listarCategorias,
+} from "../services/categoriaService";
+import {
+  actualizarProducto,
+  crearProducto,
+  eliminarProducto,
+  listarProductos,
+  obtenerProducto,
+} from "../services/productoService";
 import { useSesion } from "./useSesion";
 
 export function mensajeErrorCatalogo(fallo, porDefecto) {
@@ -7,7 +19,7 @@ export function mensajeErrorCatalogo(fallo, porDefecto) {
   return fallo.response?.data?.mensaje ?? porDefecto;
 }
 
-function useListado(recurso) {
+function useListado(listarRecurso, crearRecurso, actualizarRecurso, eliminarRecurso) {
   const token = useSesion()?.token;
   const [filas, setFilas] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -20,11 +32,13 @@ function useListado(recurso) {
 
     async function cargar() {
       try {
-        const lista = await recurso.listar(token, peticion.signal);
+        const lista = await listarRecurso(token, peticion.signal);
         if (!Array.isArray(lista)) throw new Error("Listado inválido.");
         if (!peticion.signal.aborted) setFilas(lista);
       } catch (fallo) {
-        if (!peticion.signal.aborted) setError(mensajeErrorCatalogo(fallo, "No se pudo cargar el catálogo."));
+        if (!peticion.signal.aborted) {
+          setError(mensajeErrorCatalogo(fallo, "No se pudo cargar el catálogo."));
+        }
       } finally {
         if (!peticion.signal.aborted) setCargando(false);
       }
@@ -32,7 +46,7 @@ function useListado(recurso) {
 
     cargar();
     return () => peticion.abort();
-  }, [recurso, token, intento]);
+  }, [listarRecurso, token, intento]);
 
   function recargar() {
     setCargando(true);
@@ -41,17 +55,17 @@ function useListado(recurso) {
   }
 
   async function crear(datos) {
-    const fila = await recurso.crear(datos, token);
+    const fila = await crearRecurso(datos, token);
     setFilas((lista) => [...lista, fila]);
   }
 
   async function actualizar(id, datos) {
-    const fila = await recurso.actualizar(id, datos, token);
+    const fila = await actualizarRecurso(id, datos, token);
     setFilas((lista) => lista.map((item) => item.id === id ? fila : item));
   }
 
   async function eliminar(id) {
-    await recurso.eliminar(id, token);
+    await eliminarRecurso(id, token);
     setFilas((lista) => lista.filter((item) => item.id !== id));
   }
 
@@ -59,12 +73,22 @@ function useListado(recurso) {
 }
 
 export function useProductos() {
-  const datos = useListado(productosApi);
+  const datos = useListado(
+    listarProductos,
+    crearProducto,
+    actualizarProducto,
+    eliminarProducto,
+  );
   return { ...datos, productos: datos.filas };
 }
 
 export function useCategorias() {
-  const datos = useListado(categoriasApi);
+  const datos = useListado(
+    listarCategorias,
+    crearCategoria,
+    actualizarCategoria,
+    eliminarCategoria,
+  );
   return { ...datos, categorias: datos.filas };
 }
 
@@ -79,7 +103,7 @@ export function useProducto(id) {
 
     async function cargar() {
       try {
-        const producto = await productosApi.obtener(id, token, peticion.signal);
+        const producto = await obtenerProducto(id, token, peticion.signal);
         if (!peticion.signal.aborted) setRespuesta({ id, producto });
       } catch (fallo) {
         if (peticion.signal.aborted) return;

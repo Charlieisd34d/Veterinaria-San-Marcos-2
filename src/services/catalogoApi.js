@@ -28,5 +28,5 @@ function recurso(ruta) {
   };
 }
 
-export const productosApi = recurso("/v1/productos");
-export const categoriasApi = recurso("/v1/categorias");
+export const productosApi = recurso("/productos");
+export const categoriasApi = recurso("/categorias");

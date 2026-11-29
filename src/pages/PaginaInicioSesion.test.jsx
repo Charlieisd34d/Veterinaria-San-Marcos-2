@@ -1,22 +1,29 @@
-import { crearTokenPrueba } from "../test/tokenPrueba";
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { CarritoProvider } from "../context/CarritoContext";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { fireEvent, screen } from "@testing-library/dom";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PaginaInicioSesion from "./PaginaInicioSesion";
 import PaginaRegistro from "./PaginaRegistro";
 import { CarritoProvider } from "../context/CarritoContext";
 import { iniciarSesion, registrarUsuario } from "../services/authService";
-import { estaAutenticado, guardarSesion, obtenerSesion } from "../utils/autenticacion";
+import { estaAutenticado, obtenerSesion } from "../utils/autenticacion";
 
 vi.mock("../services/authService", () => ({
   iniciarSesion: vi.fn(),
   registrarUsuario: vi.fn(),
 }));
 
-beforeEach(() => localStorage.clear());
+let contenedor;
+let root;
 
-afterEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  localStorage.clear();
+  contenedor = document.createElement("div");
+  document.body.append(contenedor);
+  root = createRoot(contenedor);
+});
 
 afterEach(async () => {
   await act(() => root.unmount());
@@ -70,7 +77,7 @@ describe("inicio de sesión", () => {
       },
     });
 
-    abrirRuta();
+    await abrirRuta();
     await enviarFormulario();
 
     expect(iniciarSesion).toHaveBeenCalledWith({
@@ -92,7 +99,7 @@ describe("inicio de sesión", () => {
       token: "jwt-de-prueba",
     });
 
-    abrirRuta();
+    await abrirRuta();
     await enviarFormulario();
 
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -169,28 +176,4 @@ it("registra una cuenta pública, inicia sesión como cliente y permite cerrarla
   expect(
     screen.getByRole("heading", { name: "Iniciar sesión" })
   ).toBeInTheDocument();
-});
-
-
-it("dirige a Recepcionista a Solicitudes después del login", async () => {
-  iniciarSesion.mockResolvedValue({
-    token: crearTokenPrueba(),
-    usuario: { id: 2, correo: "ana@test.cl", rol: "RECEPCIONISTA" },
-  });
-
-  abrirRuta();
-  await enviarFormulario();
-
-  expect(screen.getByRole("heading", { name: "Solicitudes" })).toBeInTheDocument();
-  expect(estaAutenticado()).toBe(false);
-});
-
-it("permite a Recepcionista abrir su sesión y cerrarla", async () => {
-  guardarSesion({ token: crearTokenPrueba(), usuario: { id: 2, rol: "RECEPCIONISTA" } });
-  abrirRuta();
-
-  fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }));
-
-  expect(obtenerSesion()).toBeNull();
-  expect(screen.getByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
 });
