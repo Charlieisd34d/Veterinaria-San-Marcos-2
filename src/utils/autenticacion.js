@@ -3,7 +3,12 @@ const CLAVE_SESION = "admin_autenticado";
 export function obtenerSesion() {
   try {
     const sesion = JSON.parse(localStorage.getItem(CLAVE_SESION));
-    if (typeof sesion?.token === "string" && sesion.token && sesion.usuario?.rol) {
+
+    if (
+      typeof sesion?.token === "string" &&
+      sesion.token &&
+      sesion.usuario?.rol
+    ) {
       return sesion;
     }
   } catch {
@@ -11,6 +16,10 @@ export function obtenerSesion() {
   }
 
   return null;
+}
+
+export function obtenerToken() {
+  return obtenerSesion()?.token ?? null;
 }
 
 export function obtenerTokenAdmin() {
@@ -22,11 +31,14 @@ export function estaAutenticado() {
   return Boolean(obtenerTokenAdmin());
 }
 
-export function guardarSesion(sesion) {
-  localStorage.setItem(CLAVE_SESION, JSON.stringify({
-    token: sesion.token,
-    usuario: sesion.usuario,
-  }));
+export function guardarSesion(sesion, token = "") {
+  const usuario = sesion.usuario ?? sesion;
+  const tokenSesion = sesion.token || token;
+
+  localStorage.setItem(
+    CLAVE_SESION,
+    JSON.stringify({ token: tokenSesion, usuario })
+  );
 }
 
 export function cerrarSesion() {
