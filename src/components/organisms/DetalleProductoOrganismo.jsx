@@ -1,5 +1,20 @@
-import { obtenerImagenProducto } from "../../utils/imagenProducto";
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { obtenerImagenProducto } from '../../utils/imagenProducto';
+
+export function DetalleProductoOrganismo({ producto, formatearPrecio, alAgregarProducto }) {
+  const navigate = useNavigate();
+
+  if (!producto) {
+    return (
+      <div className="container text-center py-5">
+        <h3>Producto no encontrado</h3>
+        <p className="text-muted">El producto que buscas no existe o fue removido.</p>
+        <button onClick={() => navigate('/productos')} className="btn btn-success rounded-pill mt-3">
+          <i className="bi bi-arrow-left me-2"></i> Volver al catálogo
+        </button>
+      </div>
+    );
+  }
 
 export default function DetalleProductoOrganismo({ producto, cantidad, onCambiarCantidad, onAgregar }) {
   return (

@@ -1,26 +1,33 @@
 import api from "./api";
+import {
+  toLoginRequestDTO,
+  toRegistroRequestDTO,
+  fromAuthResponseDTO,
+} from "../dtos/authDto";
+import { fromUsuarioDTO } from "../dtos/usuarioDto";
 
-export async function registrarUsuario(dto) {
-  const respuesta = await api.post("/auth/registro", dto);
-  return respuesta.data;
-}
-
+// Inicio de sesión
 export async function iniciarSesion(dto) {
   const respuesta = await api.post("/auth/login", dto);
   return respuesta.data;
 }
 
-export async function registrarAdministrador(dto, token) {
-  const respuesta = await api.post("/auth/admin/registro", dto, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+// Registro de usuarios
+export async function registrarUsuario(dto) {
+  const respuesta = await api.post("/auth/registro", dto);
   return respuesta.data;
 }
 
-export async function consultarSesion(token, signal) {
-  const respuesta = await api.get("/auth/me", {
-    headers: { Authorization: `Bearer ${token}` },
-    signal,
-  });
-  return respuesta.data;
+// Inicio de sesión con transformación DTO
+export async function loginApi(credenciales) {
+  const payload = toLoginRequestDTO(credenciales);
+  const data = await iniciarSesion(payload);
+  return fromAuthResponseDTO(data);
+}
+
+// Registro con transformación DTO
+export async function registroApi(datosRegistro) {
+  const payload = toRegistroRequestDTO(datosRegistro);
+  const data = await registrarUsuario(payload);
+  return fromUsuarioDTO(data);
 }

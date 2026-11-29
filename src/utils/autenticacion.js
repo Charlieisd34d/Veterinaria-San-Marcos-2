@@ -7,9 +7,15 @@ function leerVencimiento(token) {
   const partes = token.split(".");
   if (partes.length !== 3 || partes.some((parte) => !parte)) return null;
   try {
-    const { exp } = JSON.parse(atob(partes[1].replaceAll("-", "+").replaceAll("_", "/")));
-    const venceEn = exp * 1000;
-    return typeof exp === "number" && Number.isSafeInteger(venceEn) ? venceEn : null;
+    const sesion = JSON.parse(localStorage.getItem(CLAVE_SESION));
+
+    if (
+      typeof sesion?.token === "string" &&
+      sesion.token &&
+      sesion.usuario?.rol
+    ) {
+      return sesion;
+    }
   } catch {
     return null;
   }
@@ -35,6 +41,10 @@ export function obtenerVencimientoSesion(token) {
   return leerVencimiento(token);
 }
 
+export function obtenerToken() {
+  return obtenerSesion()?.token ?? null;
+}
+
 export function obtenerTokenAdmin() {
   const sesion = obtenerSesion();
   return tieneRol(sesion, [ROLES.ADMIN]) ? sesion.token : "";
@@ -44,8 +54,14 @@ export function estaAutenticado() {
   return Boolean(obtenerTokenAdmin());
 }
 
-function notificarCambioSesion() {
-  window.dispatchEvent(new StorageEvent("storage", { key: CLAVE_SESION }));
+export function guardarSesion(sesion, token = "") {
+  const usuario = sesion.usuario ?? sesion;
+  const tokenSesion = sesion.token || token;
+
+  localStorage.setItem(
+    CLAVE_SESION,
+    JSON.stringify({ token: tokenSesion, usuario })
+  );
 }
 
 export function guardarSesion(sesion) {

@@ -49,18 +49,130 @@
   },
   {
     "id": "ME007",
-    "categoria": "Antiinflamatorios",
-    "nombre": "Meloxicam 1mg",
-    "descripcion": "Meloxicam • Blíster 10 comp. • Perro / Gato",
-    "precio": 4500,
+    "categoria": "Antiparasitarios",
+    "nombre": "Drontal Plus",
+    "descripcion": "Praziquantel+Pamoato • Comprimido 1 unid. • Perro",
+    "precio": 3200,
     "imagen": "me007.jpg"
   },
   {
     "id": "ME008",
+    "categoria": "Antiparasitarios",
+    "nombre": "Milbemax Gato",
+    "descripcion": "Milbemicina+Praziq. • Comprimido 2 unid. • Gato",
+    "precio": 6800,
+    "imagen": "me008.jpg"
+  },
+  {
+    "id": "ME009",
+    "categoria": "Antiinflamatorios",
+    "nombre": "Meloxicam 1mg",
+    "descripcion": "Meloxicam • Blíster 10 comp. • Perro / Gato",
+    "precio": 4500,
+    "imagen": "me009.jpg"
+  },
+  {
+    "id": "ME010",
+    "categoria": "Antiinflamatorios",
+    "nombre": "Carprofen 50mg",
+    "descripcion": "Carprofeno • Blíster 10 comp. • Perro",
+    "precio": 9800,
+    "imagen": "me010.jpg"
+  },
+  {
+    "id": "ME011",
     "categoria": "Dermatología",
     "nombre": "Clorhexidina shampoo",
     "descripcion": "Clorhexidina 2% • Frasco 250ml • Perro / Gato",
     "precio": 8900,
-    "imagen": "me008.jpg"
+    "imagen": "me011.jpg"
+  },
+  {
+    "id": "ME012",
+    "categoria": "Dermatología",
+    "nombre": "Malaseb shampoo",
+    "descripcion": "Miconazol+Clorhex. • Frasco 250ml • Perro / Gato",
+    "precio": 12500,
+    "imagen": "me012.jpg"
+  },
+  {
+    "id": "ME013",
+    "categoria": "Dermatología",
+    "nombre": "Apoquel 16mg",
+    "descripcion": "Oclacitinib • Blíster 10 comp. • Perro",
+    "precio": 22000,
+    "imagen": "me013.jpg"
+  },
+  {
+    "id": "ME014",
+    "categoria": "Digestivo",
+    "nombre": "Probifor",
+    "descripcion": "Bacillus clausii • Sobre 5ml x10 • Perro / Gato",
+    "precio": 5600,
+    "imagen": "me014.jpg"
+  },
+  {
+    "id": "ME015",
+    "categoria": "Digestivo",
+    "nombre": "Omeprazol 10mg vet",
+    "descripcion": "Omeprazol • Blíster 10 comp. • Perro / Gato",
+    "precio": 3800,
+    "imagen": "me015.jpg"
+  },
+  {
+    "id": "ME016",
+    "categoria": "Cardíaco",
+    "nombre": "Vetmedin 2.5mg",
+    "descripcion": "Pimobendan • Blíster 10 comp. • Perro",
+    "precio": 28000,
+    "imagen": "me016.jpg"
+  },
+  {
+    "id": "ME017",
+    "categoria": "Analgésicos",
+    "nombre": "Tramadol 50mg vet",
+    "descripcion": "Tramadol • Blíster 10 comp. • Perro",
+    "precio": 5200,
+    "imagen": "me017.jpg"
+  },
+  {
+    "id": "ME018",
+    "categoria": "Vacunas",
+    "nombre": "Nobivac DHPPi",
+    "descripcion": "Vacuna polivalente • Vial 1 dosis • Perro",
+    "precio": 8500,
+    "imagen": "me018.jpg"
+  },
+  {
+    "id": "ME019",
+    "categoria": "Vacunas",
+    "nombre": "Nobivac Rabies",
+    "descripcion": "Vacuna antirrábica • Vial 1 dosis • Perro / Gato",
+    "precio": 5800,
+    "imagen": "me019.jpg"
+  },
+  {
+    "id": "ME020",
+    "categoria": "Vacunas",
+    "nombre": "Felocell CVR",
+    "descripcion": "Vacuna triple felina • Vial 1 dosis • Gato",
+    "precio": 7200,
+    "imagen": "me020.jpg"
+  },
+  {
+    "id": "ME021",
+    "categoria": "Suplementos",
+    "nombre": "Omega vet 3-6-9",
+    "descripcion": "Ácidos grasos omega • Frasco 100ml • Perro / Gato",
+    "precio": 9900,
+    "imagen": "me021.jpg"
+  },
+  {
+    "id": "ME022",
+    "categoria": "Suplementos",
+    "nombre": "Condrovet forte",
+    "descripcion": "Condroitín+Glucos. • Blíster 30 comp. • Perro",
+    "precio": 14500,
+    "imagen": "me022.jpg"
   }
 ]

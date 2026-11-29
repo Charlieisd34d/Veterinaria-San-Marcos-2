@@ -1,8 +1,9 @@
-const imagenes = import.meta.glob('../assets/productos/*.jpg', {
-  eager: true,
-  import: 'default',
-});
-
 export function obtenerImagenProducto(imagen) {
-  return imagenes[`../assets/productos/${imagen}`] ?? imagen;
+  if (!imagen) return '';
+  if (imagen.startsWith('http') || imagen.startsWith('/') || imagen.startsWith('data:')) {
+    return imagen;
+  }
+  return new URL(`../assets/productos/${imagen}`, import.meta.url).href;
 }
+
+export default obtenerImagenProducto;
