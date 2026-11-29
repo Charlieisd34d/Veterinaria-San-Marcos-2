@@ -1,48 +1,46 @@
-export const ADMINISTRADORES = [
-  { id: 1, nombre: "Ana González", correo: "ana@veterinaria.cl", password: "admin123", rol: "admin" },
-  { id: 2, nombre: "Luis Pérez", correo: "luis@veterinaria.cl", password: "admin456", rol: "admin" },
-];
+const CLAVE_SESION = "admin_autenticado";
 
-export function validarCredenciales(correo, password) {
-  const correoNormalizado = String(correo ?? "").trim().toLowerCase();
-  const passwordNormalizado = String(password ?? "").trim();
-
-  return ADMINISTRADORES.find(
-    (usuario) => usuario.correo.toLowerCase() === correoNormalizado && usuario.password === passwordNormalizado,
-  ) ?? null;
-}
-
-export function estaAutenticado() {
-  const valor = localStorage.getItem("admin_autenticado");
-  if (!valor) return false;
-
+export function obtenerSesion() {
   try {
-    const usuario = JSON.parse(valor);
-    return Boolean(usuario?.correo);
-  } catch {
-    return false;
-  }
-}
+    const sesion = JSON.parse(localStorage.getItem(CLAVE_SESION));
 
-export function guardarSesion(usuario, token = "") {
-  localStorage.setItem("admin_autenticado", JSON.stringify({
-    id: usuario.id,
-    nombre: usuario.nombre,
-    correo: usuario.correo ?? usuario.email,
-    rol: usuario.rol,
-    ...(token ? { token } : {}),
-  }));
-}
-
-export function obtenerToken() {
-  try {
-    const sesion = JSON.parse(localStorage.getItem("admin_autenticado") || "null");
-    return sesion?.token ?? null;
+    if (
+      typeof sesion?.token === "string" &&
+      sesion.token &&
+      sesion.usuario?.rol
+    ) {
+      return sesion;
+    }
   } catch {
     return null;
   }
+
+  return null;
+}
+
+export function obtenerToken() {
+  return obtenerSesion()?.token ?? null;
+}
+
+export function obtenerTokenAdmin() {
+  const sesion = obtenerSesion();
+  return sesion?.usuario?.rol === "ADMIN" ? sesion.token : "";
+}
+
+export function estaAutenticado() {
+  return Boolean(obtenerTokenAdmin());
+}
+
+export function guardarSesion(sesion, token = "") {
+  const usuario = sesion.usuario ?? sesion;
+  const tokenSesion = sesion.token || token;
+
+  localStorage.setItem(
+    CLAVE_SESION,
+    JSON.stringify({ token: tokenSesion, usuario })
+  );
 }
 
 export function cerrarSesion() {
-  localStorage.removeItem("admin_autenticado");
+  localStorage.removeItem(CLAVE_SESION);
 }

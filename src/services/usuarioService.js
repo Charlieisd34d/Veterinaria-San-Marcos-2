@@ -1,4 +1,3 @@
-import usuariosIniciales from "../data/admin/usuariosIniciales.json";
 import api from "./api";
 import {
   fromUsuarioDTO,
@@ -6,6 +5,29 @@ import {
   toUpdateUsuarioRequestDTO,
 } from "../dtos/usuarioDto";
 import { toRegistroRequestDTO } from "../dtos/authDto";
+
+export async function listarUsuarios(token, signal) {
+  const respuesta = await api.get("/usuarios", {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+
+  return respuesta.data;
+}
+
+export async function actualizarUsuario(id, dto, token) {
+  const respuesta = await api.put(`/usuarios/${id}`, dto, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  return respuesta.data;
+}
+
+export async function desactivarUsuario(id, token) {
+  await api.patch(`/usuarios/${id}/desactivar`, null, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
 
 export async function obtenerUsuariosApi() {
   const { data } = await api.get("/usuarios");
@@ -16,8 +38,9 @@ export async function registrarUsuarioApi(datos) {
   const payload = toRegistroRequestDTO({
     nombre: datos.nombre,
     correo: datos.correo ?? datos.email,
-    password: datos.password || "Vet123456",
+    password: datos.password,
   });
+
   const { data } = await api.post("/auth/registro", payload);
   return fromUsuarioDTO(data);
 }
@@ -29,49 +52,6 @@ export async function actualizarUsuarioApi(id, cambios) {
 }
 
 export async function desactivarUsuarioApi(id) {
-  const { data } = await api.delete(`/usuarios/${id}`);
+  const { data } = await api.patch(`/usuarios/${id}/desactivar`, null);
   return data;
-}
-
-const CLAVE = "usuarios";
-
-function leer() {
-  const guardado = localStorage.getItem(CLAVE);
-  if (guardado === null) {
-    localStorage.setItem(CLAVE, JSON.stringify(usuariosIniciales));
-    return [...usuariosIniciales];
-  }
-  return JSON.parse(guardado);
-}
-
-function guardar(lista) {
-  localStorage.setItem(CLAVE, JSON.stringify(lista));
-}
-
-export function listarUsuarios() {
-  return leer();
-}
-
-export function obtenerUsuario(id) {
-  return leer().find((usuario) => usuario.id === id) ?? null;
-}
-
-export function crearUsuario(datos) {
-  const lista = leer();
-  const nuevoId = Math.max(0, ...lista.map((usuario) => usuario.id)) + 1;
-  const nuevo = { ...datos, id: nuevoId };
-  guardar([...lista, nuevo]);
-  return nuevo;
-}
-
-export function actualizarUsuario(id, cambios) {
-  const lista = leer().map((usuario) =>
-    usuario.id === id ? { ...usuario, ...cambios } : usuario
-  );
-  guardar(lista);
-  return lista.find((usuario) => usuario.id === id) ?? null;
-}
-
-export function eliminarUsuario(id) {
-  guardar(leer().filter((usuario) => usuario.id !== id));
 }
