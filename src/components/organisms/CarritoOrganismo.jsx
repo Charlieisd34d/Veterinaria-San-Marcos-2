@@ -15,7 +15,7 @@ export function CarritoOrganismo(props) {
               <i className="bi bi-check-circle-fill text-success display-1 mb-3"></i>
               <h3 className="fw-bold mb-2">¡Pedido confirmado!</h3>
               <p className="text-secondary mb-4">
-                Gracias por tu compra. Tu solicitud de pedido ha sido registrada y el carrito se ha vaciado.
+                Tu pedido ha sido registrado correctamente y se encuentra pendiente de pago. El carrito se ha vaciado.
               </p>
               <button
                 type="button"
@@ -195,7 +195,7 @@ export function CarritoOrganismo(props) {
               onClick={props.onContinuarPago}
               className="btn btn-success rounded-pill btn-lg w-100 mb-2"
             >
-              {props.procesando ? "Procesando pedido..." : "Continuar al Pago"}
+              {props.procesando ? "Procesando pedido..." : "Confirmar pedido"}
             </button>
             <button
               type="button"
