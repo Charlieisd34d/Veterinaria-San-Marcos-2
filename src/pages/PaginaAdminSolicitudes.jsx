@@ -1,5 +1,4 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import PlantillaAdmin from "../components/templates/PlantillaAdmin";
 import SeccionListado from "../components/organisms/SeccionListado";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { useSolicitudesAdministrativas } from "../hooks/useSolicitudesAdministrativas";
@@ -23,7 +22,7 @@ function PaginaAdminSolicitudes() {
   ];
 
   return (
-    <PlantillaAdmin>
+    <>
       {state?.citaEliminada && <div className="alert alert-success" role="status">Cita eliminada.</div>}
       {error && (
         <div className="alert alert-danger" role="alert">
@@ -40,7 +39,7 @@ function PaginaAdminSolicitudes() {
         tituloAcciones={textos.tituloAcciones}
         textoVacio={cargando ? "Cargando solicitudes…" : textos.vacio}
       />
-    </PlantillaAdmin>
+    </>
   );
 }
 

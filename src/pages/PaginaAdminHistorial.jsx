@@ -1,5 +1,4 @@
 import { useNavigate } from "react-router-dom";
-import PlantillaAdmin from "../components/templates/PlantillaAdmin";
 import SeccionListado from "../components/organisms/SeccionListado";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { useSolicitudesAdministrativas } from "../hooks/useSolicitudesAdministrativas";
@@ -14,7 +13,7 @@ function PaginaAdminHistorial() {
   useTituloPagina("Admin · Historial");
 
   return (
-    <PlantillaAdmin>
+    <>
       {error && (
         <div className="alert alert-danger" role="alert">
           <p>{error}</p>
@@ -30,7 +29,7 @@ function PaginaAdminHistorial() {
         textoVolver={config.textoVolver}
         onVolver={() => navigate("/admin/clientes")}
       />
-    </PlantillaAdmin>
+    </>
   );
 }
 

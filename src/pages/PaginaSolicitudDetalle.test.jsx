@@ -1,40 +1,21 @@
-import { simularApi } from "../test/simularApi";
-import { crearTokenPrueba } from "../test/tokenPrueba";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "../App";
-import { guardarCita } from "../services/citasService";
-import { gestionarCita } from "../services/solicitudesService";
-import { listarUsuarios } from "../services/usuarioService";
-import { guardarSesion } from "../utils/autenticacion";
+import { falloApi, simularApi } from "../test/simularApi";
+import { crearTokenPrueba } from "../test/tokenPrueba";
+import { guardarSesion, obtenerSesion } from "../utils/autenticacion";
 
-vi.mock("../services/usuarioService", () => ({ listarUsuarios: vi.fn() }));
-
-beforeEach(() => {
-  localStorage.clear();
-  restaurarApi = simularApi(({ url }) => {
-    if (url === "/productos") return productos;
-  });
-});
-
-let productos = [];
-
-
+const rutaCitas = "/v1/solicitudes";
+const fechaHora = "2099-11-22T10:30";
+let citas;
+let productos;
+let peticiones;
 let restaurarApi;
 
-afterEach(() => {
-  cleanup();
-  restaurarApi?.();
-  restaurarApi = null;
-  window.history.replaceState(null, "", "/");
-  productos = [];
-  vi.resetAllMocks();
-});
-
-function iniciarSesion(id, rol = "CLIENTE", nombre = "Ana de prueba") {
+function iniciarSesion(id, rol = "CLIENTE") {
   guardarSesion({
-    token: crearTokenPrueba(),
-    usuario: { id, rol, nombre, correo: `cuenta-${id}@ejemplo.cl` },
+    token: crearTokenPrueba(Math.floor(Date.now() / 1000) + 3600 + id),
+    usuario: { id, rol, nombre: `Cuenta ${id}`, correo: `cuenta-${id}@ejemplo.cl` },
   });
 }
 
@@ -44,168 +25,253 @@ function abrir(ruta) {
   render(<App />);
 }
 
-it("reutiliza el mismo folio en el comprobante del cliente y en el panel administrativo", async () => {
-  iniciarSesion(101);
-  abrir("/servicios");
-  await act(() => fireEvent.click(screen.getAllByRole("button", { name: "Reservar servicio" })[0]));
+beforeEach(() => {
+  localStorage.clear();
+  citas = [];
+  productos = [];
+  peticiones = [];
+  restaurarApi = simularApi((config) => {
+    const sesion = obtenerSesion();
+    expect(config.headers.get("Authorization")).toBe(`Bearer ${sesion.token}`);
+    if (config.url === "/productos") return productos;
+    if (config.url === "/usuarios") {
+      return [{ id: 201, rol: "ADMIN" }, { id: 101, rol: "CLIENTE" }];
+    }
+    if (!config.url.startsWith(rutaCitas)) return;
 
-  await act(() => {
-    fireEvent.change(screen.getByLabelText("Nombre de la Mascota"), { target: { value: "Firulais" } });
-    fireEvent.change(screen.getByLabelText("Servicio / Motivo"), { target: { value: "Control anual" } });
-    fireEvent.change(screen.getByLabelText("Fecha deseada"), { target: { value: "2099-11-22" } });
-    fireEvent.change(screen.getByLabelText("Correo de contacto"), { target: { value: "contacto@ejemplo.cl" } });
+    const { id: clienteId, rol, nombre: clienteNombre, correo: clienteCorreo } = sesion.usuario;
+    const propias = rol === "CLIENTE";
+    const datos = config.data ? JSON.parse(config.data) : undefined;
+    peticiones.push({ metodo: config.method, ruta: config.url, datos });
+    if (config.url === rutaCitas) {
+      if (config.method === "get") return citas.filter((cita) => !propias || cita.clienteId === clienteId);
+      if (!propias) throw falloApi(config, 403, "Sin permiso");
+      const nueva = {
+        id: 15, tipo: "CITA", clienteId, clienteNombre, clienteCorreo,
+        fechaCreacion: "2026-11-26T10:00:00", ...datos, estado: "PENDIENTE",
+      };
+      citas.push(nueva);
+      return nueva;
+    }
+
+    const id = Number(config.url.split("/")[3]);
+    const cita = citas.find((item) => item.id === id && (!propias || item.clienteId === clienteId));
+    if (!cita) throw falloApi(config, 404, "Solicitud no encontrada");
+    if (config.method === "get") return cita;
+    if (config.method === "delete") {
+      if (rol !== "ADMIN") throw falloApi(config, 403, "Sin permiso");
+      citas = citas.filter((item) => item.id !== id);
+      return null;
+    }
+    if (propias) throw falloApi(config, 403, "Sin permiso");
+    if (datos.estado === "COMPLETADA" && cita.estado !== "CONFIRMADA") {
+      throw falloApi(config, 409, `No se puede cambiar una cita de ${cita.estado} a COMPLETADA`);
+    }
+    const actualizada = { ...cita, ...datos };
+    citas = citas.map((item) => item.id === id ? actualizada : item);
+    return actualizada;
   });
-  await act(() => fireEvent.submit(screen.getByRole("button", { name: "Agendar Cita" }).form));
-
-  const enlace = screen.getByRole("link", { name: "Ver comprobante" });
-  const rutaCliente = enlace.getAttribute("href");
-  const folio = rutaCliente.split("/").at(-1);
-  await act(() => fireEvent.click(enlace));
-  expect(screen.getByText(`Solicitud N° ${folio}`)).toBeInTheDocument();
-  expect(screen.getByText("contacto@ejemplo.cl")).toBeInTheDocument();
-
-  iniciarSesion(102);
-  abrir(rutaCliente);
-  expect(screen.queryByText("contacto@ejemplo.cl")).not.toBeInTheDocument();
-
-  iniciarSesion(201, "ADMIN");
-  abrir("/admin/solicitudes");
-  const fila = (await screen.findByText(folio)).closest("tr");
-  expect(within(fila).getByText("Ana de prueba")).toBeInTheDocument();
-  expect(within(fila).getByText("Consulta general")).toBeInTheDocument();
-  await act(() => fireEvent.click(within(fila).getByRole("button", { name: "Ver comprobante" })));
-  expect(screen.getByText(`Solicitud N° ${folio}`)).toBeInTheDocument();
-  expect(screen.getByText("Firulais")).toBeInTheDocument();
 });
 
-async function confirmarOperacion(nombre, fecha) {
+afterEach(() => {
+  cleanup();
+  restaurarApi();
+  window.history.replaceState(null, "", "/");
+});
+
+function agregarCita(estado = "PENDIENTE") {
+  citas.push({
+    id: 15, tipo: "CITA", clienteId: 101, clienteNombre: "Cuenta 101", clienteCorreo: "cuenta-101@ejemplo.cl",
+    mascota: "Firulais", motivo: "Consulta general", fechaHora, estado,
+  });
+}
+
+async function elegirOperacion(nombre, fecha) {
   fireEvent.click(await screen.findByRole("button", { name: nombre }));
   const dialogo = within(screen.getByRole("dialog"));
-  if (fecha) {
-    await act(() => fireEvent.change(dialogo.getByLabelText("Nueva fecha"), { target: { value: fecha } }));
-  }
-  await act(() => fireEvent.submit(dialogo.getByRole("button", { name: "Confirmar cambio" }).form));
+  if (fecha) fireEvent.change(dialogo.getByLabelText("Nueva fecha y hora"), { target: { value: fecha } });
+  fireEvent.click(dialogo.getByRole("button", { name: "Confirmar cambio" }));
+  return dialogo;
 }
 
-function verificarTotal(etiqueta, total) {
-  const tarjeta = screen.getByText(etiqueta, { selector: "small" }).closest(".card");
-  expect(within(tarjeta).getByText(String(total))).toBeInTheDocument();
-}
-
-it("actualiza el mismo registro al aprobar, postergar, completar y eliminar una cita", async () => {
+it("registra una cita con la API y el cliente solo puede consultar su propio folio", async () => {
   iniciarSesion(101);
-  const cita = guardarCita({ servicio: "Vacunación", fecha: "2099-12-01" }, "101");
-  const datos = { usuarioId: 101, citaId: cita.id };
-  expect(() => gestionarCita({ ...datos, accion: "aprobar" })).toThrow(/administrador/);
+  abrir("/servicios");
+  fireEvent.click(screen.getAllByRole("button", { name: "Reservar servicio" })[0]);
+  const dialogo = within(screen.getByRole("dialog"));
+  fireEvent.change(dialogo.getByLabelText("Nombre de la Mascota"), { target: { value: "Firulais" } });
+  fireEvent.change(dialogo.getByLabelText("Motivo de la cita"), { target: { value: "Control anual" } });
+  fireEvent.change(dialogo.getByLabelText("Fecha y hora deseadas"), { target: { value: fechaHora } });
+  fireEvent.click(dialogo.getByRole("button", { name: "Agendar Cita" }));
 
-  iniciarSesion(201, "ADMIN", "Gabriela Administradora");
-  expect(() => gestionarCita({ ...datos, accion: "completar" })).toThrow(/estado actual/);
-  expect(() => gestionarCita({ ...datos, accion: "postergar", fecha: "2099-11-30" })).toThrow(/fecha válida/);
-  expect(() => gestionarCita({ ...datos, accion: "postergar", fecha: "2099-02-30" })).toThrow(/fecha válida/);
-  abrir(`/admin/solicitudes/${cita.id}`);
-  await confirmarOperacion("Aprobar cita");
-  expect(screen.getByText("Confirmada", { exact: true })).toBeInTheDocument();
-  await confirmarOperacion("Postergar cita", "2099-12-07");
-  expect(screen.getByText("2099-12-07")).toBeInTheDocument();
-  expect(screen.getByText("Reprogramada", { exact: true })).toBeInTheDocument();
-
-  abrir("/admin/reporte");
-  await waitFor(() => verificarTotal("Solicitudes totales", 1));
-  verificarTotal("Reprogramadas", 1);
-  expect(screen.getByText("Gabriela Administradora")).toBeInTheDocument();
-  expect(screen.getByText("cuenta-201@ejemplo.cl")).toBeInTheDocument();
-  expect(screen.getByText("Administrador")).toBeInTheDocument();
-
-  await act(() => {
-    iniciarSesion(202, "ADMIN", "Otra administradora");
-    window.dispatchEvent(new StorageEvent("storage", { key: "admin_autenticado" }));
+  const enlace = await screen.findByRole("link", { name: "Ver comprobante" });
+  expect(peticiones[0]).toEqual({
+    metodo: "post", ruta: rutaCitas,
+    datos: { mascota: "Firulais", fechaHora, motivo: "Consulta general: Control anual" },
   });
-  expect(await screen.findByText("Otra administradora")).toBeInTheDocument();
-  expect(screen.queryByText("Gabriela Administradora")).not.toBeInTheDocument();
+  fireEvent.click(enlace);
+  expect(await screen.findByText("Solicitud N° 15")).toBeInTheDocument();
+  expect(screen.getByText("cuenta-101@ejemplo.cl")).toBeInTheDocument();
+  expect(screen.getByText("2099-11-22 10:30")).toBeInTheDocument();
 
-  listarUsuarios.mockResolvedValue([{ id: 201, rol: "ADMIN" }, { id: 101, rol: "CLIENTE" }]);
-  abrir("/admin");
-  await waitFor(() => verificarTotal("Solicitudes", 1));
-  verificarTotal("Fichas de clientes", 0);
-  await waitFor(() => verificarTotal("Usuarios", 2));
-  verificarTotal("Cuentas de clientes", 1);
+  abrir("/historial-citas");
+  fireEvent.click(await screen.findByRole("link", { name: "Ver comprobante" }));
+  expect(await screen.findByText("Solicitud N° 15")).toBeInTheDocument();
 
-  iniciarSesion(101);
-  abrir(`/historial-citas/${cita.id}`);
-  expect(screen.getByText("2099-12-07")).toBeInTheDocument();
-  expect(screen.getByText("Reprogramada")).toBeInTheDocument();
+  iniciarSesion(102);
+  abrir("/historial-citas/15");
+  expect(await screen.findByText("No existe una solicitud con ese número.")).toBeInTheDocument();
+  expect(screen.queryByText("Firulais")).not.toBeInTheDocument();
+
+  abrir("/historial-citas");
+  expect(await screen.findByText("No hay solicitudes de citas registradas.")).toBeInTheDocument();
 
   iniciarSesion(201, "ADMIN");
-  abrir(`/admin/solicitudes/${cita.id}`);
-  await confirmarOperacion("Aprobar cita");
-  await confirmarOperacion("Marcar completada");
-  expect(screen.getByText("Completada", { exact: true })).toBeInTheDocument();
-  await confirmarOperacion("Eliminar cita");
-  expect(await screen.findByText("Cita eliminada.")).toBeInTheDocument();
-  expect(screen.queryByText(cita.id)).not.toBeInTheDocument();
-
-  iniciarSesion(101);
-  abrir(`/historial-citas/${cita.id}`);
-  expect(await screen.findByText("No existe una solicitud con ese número.")).toBeInTheDocument();
-});
-
-it("redirige al inicio de sesión cuando falta una sesión vigente", () => {
   abrir("/admin/solicitudes");
-  expect(window.location.pathname).toBe("/iniciar-sesion");
-  expect(screen.getByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
-});
+  const fila = (await screen.findByText("15")).closest("tr");
+  expect(within(fila).getByText("Cuenta 101")).toBeInTheDocument();
+  expect(within(fila).getByText("Consulta general: Control anual")).toBeInTheDocument();
+  fireEvent.click(within(fila).getByRole("button", { name: "Ver comprobante" }));
+  expect(await screen.findByText("Solicitud N° 15")).toBeInTheDocument();
+  expect(screen.getByText("Firulais")).toBeInTheDocument();
+}, 15000);
 
-it("muestra acceso denegado al cliente que entra por URL a administración", async () => {
-  iniciarSesion(101, "CLIENTE");
+it("permite a Recepcionista abrir, confirmar, reprogramar, completar y cancelar sin eliminar", async () => {
+  iniciarSesion(201, "RECEPCIONISTA");
+  agregarCita();
   abrir("/admin/solicitudes");
+  const nav = within(await screen.findByRole("navigation"));
+  expect(nav.getByRole("button", { name: "Solicitudes" })).toBeInTheDocument();
+  expect(nav.queryByRole("button", { name: "Usuarios" })).not.toBeInTheDocument();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Ver comprobante" }));
+  expect(await screen.findByText("Firulais")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Eliminar cita" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Marcar completada" })).not.toBeInTheDocument();
+
+  await elegirOperacion("Aprobar cita");
+  await screen.findByText("Cita actualizada. Estado: Confirmada.");
+  await elegirOperacion("Postergar cita", "2099-12-10T11:45");
+  expect(await screen.findByText("2099-12-10 11:45")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Postergar cita" })).not.toBeInTheDocument();
+  expect(peticiones).toContainEqual({
+    metodo: "patch", ruta: `${rutaCitas}/15/estado`,
+    datos: { estado: "REPROGRAMADA", fechaHora: "2099-12-10T11:45" },
+  });
+
+  await elegirOperacion("Aprobar cita");
+  await screen.findByText("Cita actualizada. Estado: Confirmada.");
+  await elegirOperacion("Marcar completada");
+  await screen.findByText("Cita actualizada. Estado: Completada.");
+  expect(citas[0].estado).toBe("COMPLETADA");
+
+  citas[0] = { ...citas[0], estado: "PENDIENTE" };
+  abrir("/admin/solicitudes/15");
+  await elegirOperacion("Cancelar cita");
+  await screen.findByText("Cita actualizada. Estado: Cancelada.");
+
+  abrir("/admin/usuarios");
   expect(await screen.findByRole("heading", { name: "Acceso denegado" })).toBeInTheDocument();
 });
 
-it("sale de una página protegida cuando el JWT vence con la aplicación abierta", async () => {
+it("muestra el 409 y refresca el folio si otro operador cambió la cita", async () => {
+  iniciarSesion(201, "RECEPCIONISTA");
+  agregarCita("CONFIRMADA");
+  abrir("/admin/solicitudes/15");
+  await screen.findByRole("button", { name: "Marcar completada" });
+  citas[0] = { ...citas[0], estado: "CANCELADA" };
+
+  const dialogo = await elegirOperacion("Marcar completada");
+  expect(await dialogo.findByRole("alert")).toHaveTextContent("No se puede cambiar una cita de CANCELADA a COMPLETADA");
+  expect(screen.getByText("Cancelada", { exact: true })).toBeInTheDocument();
+  expect(citas[0].estado).toBe("CANCELADA");
+  expect(peticiones.filter(({ metodo }) => metodo === "get")).toHaveLength(2);
+});
+
+it("permite eliminar a ADMIN y distingue un folio inexistente", async () => {
+  iniciarSesion(201, "ADMIN");
+  agregarCita();
+  abrir("/admin/solicitudes/15");
+  await elegirOperacion("Eliminar cita");
+  expect(await screen.findByText("Cita eliminada.")).toBeInTheDocument();
+  expect(citas).toHaveLength(0);
+
+  abrir("/admin/solicitudes/15");
+  expect(await screen.findByText("No existe una solicitud con ese número.")).toBeInTheDocument();
+
+  iniciarSesion(101);
+  abrir("/historial-citas/15");
+  expect(await screen.findByText("No existe una solicitud con ese número.")).toBeInTheDocument();
+});
+
+it("rechaza a CLIENTE en el panel y redirige al visitante sin sesión", async () => {
+  abrir("/admin/solicitudes");
+  expect(window.location.pathname).toBe("/iniciar-sesion");
+  iniciarSesion(101);
+  abrir("/admin/solicitudes/15");
+  expect(await screen.findByRole("heading", { name: "Acceso denegado" })).toBeInTheDocument();
+  expect(peticiones).toHaveLength(0);
+});
+
+it("sale de Solicitudes cuando el JWT expira", async () => {
   vi.useFakeTimers();
   try {
     guardarSesion({
       token: crearTokenPrueba(Math.floor(Date.now() / 1000) + 2),
-      usuario: { id: 201, rol: "ADMIN" },
+      usuario: { id: 201, rol: "RECEPCIONISTA" },
     });
     await act(async () => abrir("/admin/solicitudes"));
     expect(window.location.pathname).toBe("/admin/solicitudes");
     act(() => vi.advanceTimersByTime(2000));
     expect(window.location.pathname).toBe("/iniciar-sesion");
-    expect(localStorage.getItem("admin_autenticado")).toBeNull();
+    expect(obtenerSesion()).toBeNull();
   } finally {
     vi.useRealTimers();
   }
 });
 
-it("abre un comprobante desde Mis citas y trata los folios inexistentes", async () => {
-  iniciarSesion(101);
-  const cita = guardarCita({ servicio: "Control anual", fecha: "2099-12-01" }, "101");
-  abrir("/historial-citas");
-  fireEvent.click(screen.getByRole("link", { name: "Ver comprobante" }));
-  expect(window.location.pathname).toBe(`/historial-citas/${cita.id}`);
-  expect(screen.getByText(`Solicitud N° ${cita.id}`)).toBeInTheDocument();
-
+it.each(["/admin", "/admin/reporte"])("mantiene disponible %s cuando la API de solicitudes devuelve 403", async (ruta) => {
   iniciarSesion(201, "ADMIN");
-  abrir("/admin/solicitudes/inexistente");
-  expect(await screen.findByText("No existe una solicitud con ese número.")).toBeInTheDocument();
+  restaurarApi();
+  restaurarApi = simularApi((config) => {
+    if (config.url === rutaCitas) throw falloApi(config, 403, "Sin permiso");
+    if (config.url === "/usuarios") return [];
+    if (config.url === "/productos") return [{ id: 1, nombre: "Alimento A", categoria: "Alimento", stock: 5 }];
+  });
+
+  abrir(ruta);
+  expect(await screen.findByText("No se pudieron cargar las estadísticas de solicitudes.")).toHaveAttribute("role", "status");
+  expect(screen.queryByText("Tu cuenta no tiene permiso para esta operación.")).not.toBeInTheDocument();
+  const tarjetaCriticos = within(screen.getByText("Ítems críticos", { selector: "small" }).closest(".card"));
+  expect(await tarjetaCriticos.findByText("1")).toBeInTheDocument();
+  expect(obtenerSesion()?.usuario.rol).toBe("ADMIN");
 });
 
-it("muestra en el resumen tantos ítems críticos como productos lista el módulo", async () => {
+it("muestra los totales de API en el resumen y en los módulos de administración", async () => {
   iniciarSesion(201, "ADMIN");
-  listarUsuarios.mockResolvedValue([]);
+  agregarCita("REPROGRAMADA");
   productos = [
     { id: 1, nombre: "Alimento A", categoria: "Alimento", stock: 5 },
     { id: 2, nombre: "Alimento B", categoria: "Alimento", stock: 8 },
     { id: 3, nombre: "Alimento C", categoria: "Alimento", stock: 20 },
   ];
   abrir("/admin");
-  await waitFor(() => verificarTotal("Usuarios", 0));
-  await waitFor(() => verificarTotal("Ítems críticos", 2));
-  const tarjeta = screen.getByText("Ítems críticos", { selector: "small" }).closest(".card");
-  fireEvent.click(within(tarjeta).getByRole("button", { name: "Ver módulo" }));
-  const filas = within(await screen.findByRole("table")).getAllByRole("row").slice(1);
-  expect(filas).toHaveLength(2);
-  expect(filas[0]).toHaveTextContent("Alimento A");
-  expect(filas[1]).toHaveTextContent("Alimento B");
+  const tarjeta = (texto) => within(screen.getByText(texto, { selector: "small" }).closest(".card"));
+  await waitFor(() => expect(tarjeta("Solicitudes").getByText("1")).toBeInTheDocument());
+  expect(tarjeta("Fichas de clientes").getByText("0")).toBeInTheDocument();
+  await waitFor(() => expect(tarjeta("Usuarios").getByText("2")).toBeInTheDocument());
+  expect(tarjeta("Cuentas de clientes").getByText("1")).toBeInTheDocument();
+  await waitFor(() => expect(tarjeta("Ítems críticos").getByText("2")).toBeInTheDocument());
+  fireEvent.click(tarjeta("Ítems críticos").getByRole("button", { name: "Ver módulo" }));
+  expect(within(await screen.findByRole("table")).getAllByRole("row")).toHaveLength(3);
+
+  abrir("/admin/reporte");
+  await waitFor(() => expect(tarjeta("Reprogramadas").getByText("1")).toBeInTheDocument());
+  expect(screen.getByText("Cuenta 201")).toBeInTheDocument();
+  expect(screen.getByText("cuenta-201@ejemplo.cl")).toBeInTheDocument();
+  expect(screen.getByText("Administrador")).toBeInTheDocument();
+
+  act(() => iniciarSesion(202, "ADMIN"));
+  expect(await screen.findByText("Cuenta 202")).toBeInTheDocument();
+  expect(screen.queryByText("Cuenta 201")).not.toBeInTheDocument();
 });

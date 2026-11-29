@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "./api";
 import { registrarCompra } from "./compraService";
-import { toCompraRequestDTO } from "../dtos/compraDto";
+import { toCompraRequestDTO } from "../dto/compraDto";
 
 const carrito = [
   {

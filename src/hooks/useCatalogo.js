@@ -19,20 +19,21 @@ export function mensajeErrorCatalogo(fallo, porDefecto) {
   return fallo.response?.data?.mensaje ?? porDefecto;
 }
 
-function useListado(listarRecurso, crearRecurso, actualizarRecurso, eliminarRecurso) {
+function useListado(listarRecurso, crearRecurso, actualizarRecurso, eliminarRecurso, publico = false) {
   const token = useSesion()?.token;
+  const tokenLectura = publico ? undefined : token;
   const [filas, setFilas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [intento, setIntento] = useState(0);
 
   useEffect(() => {
-    if (!token) return;
+    if (!publico && !tokenLectura) return;
     const peticion = new AbortController();
 
     async function cargar() {
       try {
-        const lista = await listarRecurso(token, peticion.signal);
+        const lista = await listarRecurso(tokenLectura, peticion.signal);
         if (!Array.isArray(lista)) throw new Error("Listado inválido.");
         if (!peticion.signal.aborted) setFilas(lista);
       } catch (fallo) {
@@ -46,7 +47,7 @@ function useListado(listarRecurso, crearRecurso, actualizarRecurso, eliminarRecu
 
     cargar();
     return () => peticion.abort();
-  }, [listarRecurso, token, intento]);
+  }, [listarRecurso, publico, tokenLectura, intento]);
 
   function recargar() {
     setCargando(true);
@@ -72,12 +73,13 @@ function useListado(listarRecurso, crearRecurso, actualizarRecurso, eliminarRecu
   return { filas, cargando, error, recargar, crear, actualizar, eliminar };
 }
 
-export function useProductos() {
+export function useProductos({ publico = false } = {}) {
   const datos = useListado(
     listarProductos,
     crearProducto,
     actualizarProducto,
     eliminarProducto,
+    publico,
   );
   return { ...datos, productos: datos.filas };
 }
@@ -93,17 +95,16 @@ export function useCategorias() {
 }
 
 export function useProducto(id) {
-  const token = useSesion()?.token;
   const [respuesta, setRespuesta] = useState(null);
   const idValido = /^[1-9]\d*$/.test(id);
 
   useEffect(() => {
-    if (!token || !idValido) return;
+    if (!idValido) return;
     const peticion = new AbortController();
 
     async function cargar() {
       try {
-        const producto = await obtenerProducto(id, token, peticion.signal);
+        const producto = await obtenerProducto(id, undefined, peticion.signal);
         if (!peticion.signal.aborted) setRespuesta({ id, producto });
       } catch (fallo) {
         if (peticion.signal.aborted) return;
@@ -114,7 +115,7 @@ export function useProducto(id) {
 
     cargar();
     return () => peticion.abort();
-  }, [id, idValido, token]);
+  }, [id, idValido]);
 
   if (!idValido) return { producto: null };
   return respuesta?.id === id ? respuesta : { cargando: true };

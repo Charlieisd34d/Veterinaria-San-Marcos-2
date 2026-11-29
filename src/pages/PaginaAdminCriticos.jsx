@@ -1,4 +1,3 @@
-import PlantillaAdmin from "../components/templates/PlantillaAdmin";
 import SeccionListado from "../components/organisms/SeccionListado";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { useProductos } from "../hooks/useCatalogo";
@@ -13,7 +12,7 @@ function PaginaAdminCriticos() {
   useTituloPagina("Admin · Ítems críticos");
 
   return (
-    <PlantillaAdmin>
+    <>
       <SeccionListado
         titulo={config.titulo}
         descripcion={config.descripcion}
@@ -21,7 +20,7 @@ function PaginaAdminCriticos() {
         filas={filtrarCriticos(datos.productos, config.umbral)}
         textoVacio={datos.error || (datos.cargando ? "Cargando productos…" : textos.vacio)}
       />
-    </PlantillaAdmin>
+    </>
   );
 }
 

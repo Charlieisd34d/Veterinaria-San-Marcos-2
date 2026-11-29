@@ -1,4 +1,3 @@
-import PlantillaAdmin from "../components/templates/PlantillaAdmin";
 import PanelResumen from "../components/organisms/PanelResumen";
 import PerfilAdmin from "../components/organisms/PerfilAdmin";
 import { useTituloPagina } from "../hooks/useTituloPagina";
@@ -36,8 +35,12 @@ function PaginaAdminReportes() {
   };
 
   return (
-    <PlantillaAdmin>
-      {errorSolicitudes && <div className="alert alert-danger" role="alert">{errorSolicitudes}</div>}
+    <>
+      {errorSolicitudes && (
+        <div className="alert alert-warning" role="status">
+          No se pudieron cargar las estadísticas de solicitudes.
+        </div>
+      )}
       <PanelResumen
         titulo={reportes.titulo}
         descripcion={reportes.descripcion}
@@ -45,7 +48,7 @@ function PaginaAdminReportes() {
         totales={totales}
       />
       <PerfilAdmin titulo={perfil.titulo} datos={datosPerfil} />
-    </PlantillaAdmin>
+    </>
   );
 }
 

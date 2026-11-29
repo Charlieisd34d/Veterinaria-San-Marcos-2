@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import PlantillaAdmin from "../components/templates/PlantillaAdmin";
+import AvisoPagina from "../components/organisms/AvisoPagina";
 import SeccionCrud from "../components/organisms/SeccionCrud";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { crearActualizacionUsuarioDto, crearRegistroUsuarioDto } from "../dto/usuarioDto";
@@ -154,7 +154,8 @@ function PaginaAdminUsuarios() {
     : editando;
 
   return (
-    <PlantillaAdmin mensaje={mensaje} onCerrarMensaje={() => setMensaje(null)}>
+    <>
+      <AvisoPagina mensaje={mensaje} onCerrar={() => setMensaje(null)} />
       <SeccionCrud
         config={configFormulario}
         textos={textosUsuarios}
@@ -171,7 +172,7 @@ function PaginaAdminUsuarios() {
         onGuardar={guardar}
         onCancelar={() => abrirFormulario(null)}
       />
-    </PlantillaAdmin>
+    </>
   );
 }
 

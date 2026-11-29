@@ -5,7 +5,6 @@ function EncabezadoPublico(props) {
   const { totalProductos = 0 } = props;
   const navegacion = props.navegacion || {};
   const carrito = navegacion.carrito || {};
-  const botonCita = navegacion.botonCita || {};
   const textoBaseCarrito = carrito.etiqueta || "Carrito";
 
   return (
@@ -21,10 +20,7 @@ function EncabezadoPublico(props) {
         enlaceCarrito={carrito.enlace}
         activoCarrito={carrito.activo}
         claseIconoCarrito={carrito.claseIcono}
-        textoBotonCita={botonCita.texto}
-        varianteBotonCita={botonCita.variante}
         onNavegar={props.onNavegar}
-        onClickCita={props.onClickCita}
       />
     </>
   );

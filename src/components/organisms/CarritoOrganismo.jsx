@@ -1,6 +1,5 @@
 import { obtenerImagenProducto } from "../../utils/imagenProducto";
 import { formatearPrecio } from "../../utils/formatoPrecio";
-import { obtenerImagenProducto } from "../../utils/imagenProducto";
 
 export function CarritoOrganismo(props) {
   const cantidadTotal = Array.isArray(props.carrito)

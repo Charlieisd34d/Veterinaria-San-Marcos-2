@@ -31,9 +31,6 @@ function NavegacionPrincipal(props) {
             enlaceCarrito={props.enlaceCarrito}
             activoCarrito={props.activoCarrito}
             claseIconoCarrito={props.claseIconoCarrito}
-            textoBoton={props.textoBotonCita}
-            varianteBoton={props.varianteBotonCita}
-            onClickBoton={props.onClickCita}
           />
 
           <Link

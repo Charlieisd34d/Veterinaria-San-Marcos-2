@@ -1,4 +1,4 @@
-import PlantillaAdmin from "../components/templates/PlantillaAdmin";
+import AvisoPagina from "../components/organisms/AvisoPagina";
 import SeccionCrud from "../components/organisms/SeccionCrud";
 import { useCrud } from "../hooks/useCrud";
 import { useTituloPagina } from "../hooks/useTituloPagina";
@@ -14,7 +14,8 @@ function PaginaAdminCategorias() {
   useTituloPagina("Admin · Categorías");
 
   return (
-    <PlantillaAdmin mensaje={crud.mensaje} onCerrarMensaje={crud.cerrarMensaje}>
+    <>
+      <AvisoPagina mensaje={crud.mensaje} onCerrar={crud.cerrarMensaje} />
       {datos.error && <button type="button" className="btn btn-outline-success mb-3" onClick={datos.recargar}>Reintentar</button>}
       <SeccionCrud
         config={config}
@@ -30,7 +31,7 @@ function PaginaAdminCategorias() {
         onGuardar={crud.guardar}
         onCancelar={crud.cancelar}
       />
-    </PlantillaAdmin>
+    </>
   );
 }
 

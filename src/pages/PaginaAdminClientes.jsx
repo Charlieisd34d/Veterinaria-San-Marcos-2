@@ -1,4 +1,4 @@
-import PlantillaAdmin from "../components/templates/PlantillaAdmin";
+import AvisoPagina from "../components/organisms/AvisoPagina";
 import SeccionCrud from "../components/organisms/SeccionCrud";
 import { useCrud } from "../hooks/useCrud";
 import { useTituloPagina } from "../hooks/useTituloPagina";
@@ -15,7 +15,8 @@ function PaginaAdminCliente() {
   useTituloPagina("Admin · Clientes");
 
   return (
-    <PlantillaAdmin mensaje={crud.mensaje} onCerrarMensaje={crud.cerrarMensaje}>
+    <>
+      <AvisoPagina mensaje={crud.mensaje} onCerrar={crud.cerrarMensaje} />
       <SeccionCrud
         config={config}
         textos={textos}
@@ -27,7 +28,7 @@ function PaginaAdminCliente() {
         onGuardar={crud.guardar}
         onCancelar={crud.cancelar}
       />
-    </PlantillaAdmin>
+    </>
   );
 }
 

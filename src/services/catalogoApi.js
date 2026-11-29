@@ -4,14 +4,19 @@ function opciones(token, signal) {
   return { headers: { Authorization: `Bearer ${token}` }, signal };
 }
 
+function opcionesLectura(token, signal) {
+  // Axios omite Authorization cuando su valor es false.
+  return token ? opciones(token, signal) : { headers: { Authorization: false }, signal };
+}
+
 function recurso(ruta) {
   return {
     async listar(token, signal) {
-      const { data } = await api.get(ruta, opciones(token, signal));
+      const { data } = await api.get(ruta, opcionesLectura(token, signal));
       return data;
     },
     async obtener(id, token, signal) {
-      const { data } = await api.get(`${ruta}/${encodeURIComponent(id)}`, opciones(token, signal));
+      const { data } = await api.get(`${ruta}/${encodeURIComponent(id)}`, opcionesLectura(token, signal));
       return data;
     },
     async crear(datos, token) {

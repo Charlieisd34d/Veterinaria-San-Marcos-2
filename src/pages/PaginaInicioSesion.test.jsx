@@ -8,6 +8,7 @@ import PaginaRegistro from "./PaginaRegistro";
 import { CarritoProvider } from "../context/CarritoContext";
 import { iniciarSesion, registrarUsuario } from "../services/authService";
 import { estaAutenticado, obtenerSesion } from "../utils/autenticacion";
+import { crearTokenPrueba } from "../test/tokenPrueba";
 
 vi.mock("../services/authService", () => ({
   iniciarSesion: vi.fn(),
@@ -69,7 +70,7 @@ async function enviarFormulario() {
 describe("inicio de sesión", () => {
   it("usa la sesión anidada de la API para entrar al panel", async () => {
     iniciarSesion.mockResolvedValue({
-      token: "jwt-de-prueba",
+      token: crearTokenPrueba(),
       usuario: {
         id: 1,
         correo: "ana@test.cl",
@@ -96,7 +97,7 @@ describe("inicio de sesión", () => {
 
   it("muestra un error cuando falta usuario en la respuesta", async () => {
     iniciarSesion.mockResolvedValue({
-      token: "jwt-de-prueba",
+      token: crearTokenPrueba(),
     });
 
     await abrirRuta();
@@ -120,7 +121,7 @@ it("registra una cuenta pública, inicia sesión como cliente y permite cerrarla
   registrarUsuario.mockResolvedValue(usuario);
 
   iniciarSesion.mockResolvedValue({
-    token: "jwt-cliente",
+    token: crearTokenPrueba(),
     usuario,
   });
 

@@ -26,10 +26,54 @@ function abrir(ruta) {
   render(<App />);
 }
 
-it("requiere iniciar sesión para consultar el catálogo", () => {
+it("permite a un visitante consultar el listado y el detalle sin enviar un token", async () => {
+  const producto = { id: 9, nombre: "Collar", precio: 1500, imagen: "me004.jpg" };
+  const rutas = [];
+  restaurarApi = simularApi((config) => {
+    rutas.push(config.url);
+    expect(config.headers.toJSON()).not.toHaveProperty("Authorization");
+    if (config.url === "/productos") return [producto];
+    if (config.url === "/productos/9") return producto;
+  });
+
   abrir("/productos");
+  fireEvent.click(await screen.findByRole("link", { name: "Ver detalle" }));
+  expect(await screen.findByRole("heading", { name: "Collar" })).toBeInTheDocument();
+  expect(window.location.pathname).toBe("/producto/9");
+  expect(rutas).toEqual(["/productos", "/productos/9"]);
+});
+
+it("requiere iniciar sesión para gestionar productos", () => {
+  abrir("/admin/productos");
   expect(window.location.pathname).toBe("/iniciar-sesion");
   expect(screen.getByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
+});
+
+it("conserva la barra lateral al cambiar de módulo mientras revalida la sesión", async () => {
+  const usuario = { id: 1, rol: "ADMIN" };
+  guardarSesion({ token, usuario });
+  let consultasSesion = 0;
+  let confirmarSesion;
+  const revalidacion = new Promise((resolver) => { confirmarSesion = resolver; });
+  restaurarApi = simularApi(({ url }) => {
+    if (url === "/auth/me") return ++consultasSesion === 1 ? usuario : revalidacion;
+    if (url === "/categorias") return [{ id: 1, nombre: "Accesorios" }];
+  });
+
+  abrir("/admin/productos");
+  await screen.findByText("No hay registros todavía.");
+  const barraLateral = screen.getByRole("complementary");
+  fireEvent.click(within(barraLateral).getByRole("button", { name: "Categorías" }));
+
+  expect(window.location.pathname).toBe("/admin/categorias");
+  expect(screen.getByText("Verificando sesión…")).toBeInTheDocument();
+  expect(screen.getByRole("complementary")).toBe(barraLateral);
+  expect(screen.queryByText("Accesorios")).not.toBeInTheDocument();
+
+  confirmarSesion(usuario);
+  expect(await screen.findByText("Accesorios")).toBeInTheDocument();
+  expect(screen.getByRole("complementary")).toBe(barraLateral);
+  expect(consultasSesion).toBe(2);
 });
 
 it("revalida el rol vigente y permite que Recepcionista consulte el catálogo", async () => {
@@ -37,7 +81,12 @@ it("revalida el rol vigente y permite que Recepcionista consulte el catálogo", 
   const recepcion = { id: 1, rol: "RECEPCIONISTA", activo: true };
   const urls = [];
   restaurarApi = simularApi((config) => {
-    expect(config.headers.get("Authorization")).toBe(`Bearer ${token}`);
+    if (config.url === "/auth/me") {
+      expect(config.headers.get("Authorization")).toBe(`Bearer ${token}`);
+    }
+    if (config.url === "/productos") {
+      expect(config.headers.toJSON()).not.toHaveProperty("Authorization");
+    }
     urls.push(config.url);
     if (config.url === "/auth/me") return recepcion;
     if (config.url === "/productos") return [{ id: 9, nombre: "Collar", precio: 1500 }];
@@ -61,7 +110,7 @@ it("permite reintentar una revalidación y cierra la sesión ante un 401", async
     throw falloApi(config, 401, "Cuenta desactivada");
   });
 
-  abrir("/productos");
+  abrir("/admin/productos");
   expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo verificar tu sesión");
   expect(obtenerSesion()?.token).toBe(token);
   fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));

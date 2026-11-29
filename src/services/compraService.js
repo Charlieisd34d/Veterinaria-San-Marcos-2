@@ -1,5 +1,5 @@
 import api from "./api";
-import { toCompraRequestDTO } from "../dtos/compraDto";
+import { toCompraRequestDTO } from "../dto/compraDto";
 
 export async function registrarCompra(carrito) {
   const payload = toCompraRequestDTO(carrito);

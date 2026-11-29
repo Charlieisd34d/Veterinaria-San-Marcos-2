@@ -7,15 +7,10 @@ function leerVencimiento(token) {
   const partes = token.split(".");
   if (partes.length !== 3 || partes.some((parte) => !parte)) return null;
   try {
-    const sesion = JSON.parse(localStorage.getItem(CLAVE_SESION));
-
-    if (
-      typeof sesion?.token === "string" &&
-      sesion.token &&
-      sesion.usuario?.rol
-    ) {
-      return sesion;
-    }
+    const payload = JSON.parse(atob(partes[1].replaceAll("-", "+").replaceAll("_", "/")));
+    if (typeof payload.exp !== "number") return null;
+    const venceEn = payload.exp * 1000;
+    return Number.isSafeInteger(venceEn) ? venceEn : null;
   } catch {
     return null;
   }
@@ -23,9 +18,8 @@ function leerVencimiento(token) {
 
 function validarSesion(sesion) {
   const venceEn = leerVencimiento(sesion?.token);
-  if (venceEn === null || venceEn <= Date.now() || typeof sesion?.usuario?.rol !== "string" || !sesion.usuario.rol) {
-    return null;
-  }
+  if (venceEn === null || venceEn <= Date.now()) return null;
+  if (typeof sesion?.usuario?.rol !== "string" || !sesion.usuario.rol) return null;
   return { token: sesion.token, usuario: sesion.usuario };
 }
 
@@ -35,10 +29,6 @@ export function obtenerSesion() {
   } catch {
     return null;
   }
-}
-
-export function obtenerVencimientoSesion(token) {
-  return leerVencimiento(token);
 }
 
 export function obtenerToken() {
@@ -57,28 +47,25 @@ export function estaAutenticado() {
 export function guardarSesion(sesion, token = "") {
   const usuario = sesion.usuario ?? sesion;
   const tokenSesion = sesion.token || token;
-
-  localStorage.setItem(
-    CLAVE_SESION,
-    JSON.stringify({ token: tokenSesion, usuario })
-  );
-}
-
-export function guardarSesion(sesion) {
-  const vigente = validarSesion(sesion);
+  const vigente = validarSesion({ token: tokenSesion, usuario });
   if (!vigente) return false;
+
   const serializada = JSON.stringify(vigente);
   if (localStorage.getItem(CLAVE_SESION) !== serializada) {
     localStorage.setItem(CLAVE_SESION, serializada);
-    notificarCambioSesion();
+    window.dispatchEvent(new StorageEvent("storage", { key: CLAVE_SESION }));
   }
   return true;
+}
+
+export function obtenerVencimientoSesion(token) {
+  return leerVencimiento(token);
 }
 
 export function cerrarSesion(tokenEsperado) {
   if (tokenEsperado !== undefined && obtenerSesion()?.token !== tokenEsperado) return;
   localStorage.removeItem(CLAVE_SESION);
-  notificarCambioSesion();
+  window.dispatchEvent(new StorageEvent("storage", { key: CLAVE_SESION }));
 }
 
 export function limpiarSesionVencida() {

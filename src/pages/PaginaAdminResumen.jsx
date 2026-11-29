@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import PlantillaAdmin from "../components/templates/PlantillaAdmin";
+import AvisoPagina from "../components/organisms/AvisoPagina";
 import PanelResumen from "../components/organisms/PanelResumen";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { useCategorias, useProductos } from "../hooks/useCatalogo";
@@ -65,8 +65,13 @@ function PaginaAdminResumen() {
   };
 
   return (
-    <PlantillaAdmin mensaje={mensaje} onCerrarMensaje={() => setMensaje(null)}>
-      {errorSolicitudes && <div className="alert alert-danger" role="alert">{errorSolicitudes}</div>}
+    <>
+      <AvisoPagina mensaje={mensaje} onCerrar={() => setMensaje(null)} />
+      {errorSolicitudes && (
+        <div className="alert alert-warning" role="status">
+          No se pudieron cargar las estadísticas de solicitudes.
+        </div>
+      )}
       <PanelResumen
         titulo={resumen.titulo}
         descripcion={resumen.descripcion}
@@ -75,7 +80,7 @@ function PaginaAdminResumen() {
         textoIr={resumen.textoIr}
         onIr={navigate}
       />
-    </PlantillaAdmin>
+    </>
   );
 }
 

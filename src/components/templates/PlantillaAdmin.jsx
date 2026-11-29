@@ -1,13 +1,11 @@
-import { useNavigate } from "react-router-dom";
+import { Outlet, useNavigate } from "react-router-dom";
 import BarraLateralAdmin from "../organisms/BarraLateralAdmin";
-import AvisoPagina from "../organisms/AvisoPagina";
 import { useNavegacionAdmin } from "../../hooks/useNavegacionAdmin";
 import { cerrarSesion } from "../../utils/autenticacion";
 
 import admin from "../../data/admin/navegacionAdmin.json";
-import textos from "../../data/admin/textosAdmin.json";
 
-function PlantillaAdmin(props) {
+function PlantillaAdmin() {
   const nav = useNavegacionAdmin(admin);
   const navigate = useNavigate();
 
@@ -29,13 +27,9 @@ function PlantillaAdmin(props) {
       />
 
       <div className="flex-grow-1 bg-light">
-        <AvisoPagina
-          mensaje={props.mensaje}
-          textoCerrar={textos.textoCerrar}
-          onCerrar={props.onCerrarMensaje}
-        />
-
-        <main className="container-fluid py-4 px-4">{props.children}</main>
+        <main className="container-fluid py-4 px-4">
+          <Outlet />
+        </main>
       </div>
     </div>
   );

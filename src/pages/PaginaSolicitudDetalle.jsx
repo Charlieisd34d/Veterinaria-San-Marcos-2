@@ -1,7 +1,6 @@
 import { useNavigate, useParams } from "react-router-dom";
 import GestionCita from "../components/organisms/GestionCita";
 import ComprobanteSolicitud from "../components/organisms/ComprobanteSolicitud";
-import PlantillaAdmin from "../components/templates/PlantillaAdmin";
 import PlantillaPublica from "../components/templates/PlantillaPublica";
 import { useDetalleCitaApi } from "../hooks/useCitasApi";
 import { usePedidosLocales } from "../hooks/useSolicitudesAdministrativas";
@@ -60,7 +59,7 @@ export function ComprobanteSolicitudAdmin() {
   }
 
   return (
-    <PlantillaAdmin>
+    <>
       <Comprobante
         solicitud={datos && presentarCita(datos)}
         error={cita.error}
@@ -74,7 +73,7 @@ export function ComprobanteSolicitudAdmin() {
           onConfirmar={confirmarOperacion}
         />
       )}
-    </PlantillaAdmin>
+    </>
   );
 }
 
@@ -82,9 +81,7 @@ export function ComprobantePedidoAdmin() {
   const { id } = useParams();
   const pedido = usePedidosLocales().find((fila) => String(fila.id) === id);
   return (
-    <PlantillaAdmin>
-      <Comprobante solicitud={pedido} volver="/admin/solicitudes" />
-    </PlantillaAdmin>
+    <Comprobante solicitud={pedido} volver="/admin/solicitudes" />
   );
 }
 

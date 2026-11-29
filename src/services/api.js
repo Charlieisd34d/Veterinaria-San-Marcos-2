@@ -12,6 +12,11 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     try {
+      const headerExistente = typeof config.headers?.get === "function"
+        ? config.headers.get("Authorization")
+        : config.headers?.Authorization;
+      if (headerExistente || headerExistente === false) return config;
+
       const sesionGuardada = localStorage.getItem("admin_autenticado");
 
       if (sesionGuardada) {
@@ -29,5 +34,14 @@ api.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
+
+api.interceptors.response.use(undefined, (error) => {
+  const autorizacion = error.config?.headers?.get?.("Authorization")
+    ?? error.config?.headers?.Authorization;
+  if (error.response?.status === 401 && typeof autorizacion === "string" && autorizacion.startsWith("Bearer ")) {
+    cerrarSesion(autorizacion.slice("Bearer ".length));
+  }
+  return Promise.reject(error);
+});
 
 export default api;
