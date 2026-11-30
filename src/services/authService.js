@@ -2,13 +2,17 @@ import api from "./api";
 
 // Inicio de sesión
 export async function iniciarSesion(dto) {
-  const respuesta = await api.post("/auth/login", dto);
+  const respuesta = await api.post("/auth/login", dto, {
+    headers: { Authorization: false },
+  });
   return respuesta.data;
 }
 
 // Registro de usuarios
 export async function registrarUsuario(dto) {
-  const respuesta = await api.post("/auth/registro", dto);
+  const respuesta = await api.post("/auth/registro", dto, {
+    headers: { Authorization: false },
+  });
   return respuesta.data;
 }
 

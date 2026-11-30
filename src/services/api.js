@@ -1,5 +1,5 @@
 import axios from "axios";
-import { cerrarSesion } from "../utils/autenticacion";
+import { cerrarSesion, obtenerToken } from "../utils/autenticacion";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "http://localhost:8080/api",
@@ -9,31 +9,11 @@ const api = axios.create({
   timeout: 10000,
 });
 
-api.interceptors.request.use(
-  (config) => {
-    try {
-      const headerExistente = typeof config.headers?.get === "function"
-        ? config.headers.get("Authorization")
-        : config.headers?.Authorization;
-      if (headerExistente || headerExistente === false) return config;
-
-      const sesionGuardada = localStorage.getItem("admin_autenticado");
-
-      if (sesionGuardada) {
-        const sesion = JSON.parse(sesionGuardada);
-
-        if (sesion?.token) {
-          config.headers.Authorization = `Bearer ${sesion.token}`;
-        }
-      }
-    } catch {
-      // Ignorar errores de lectura de la sesión.
-    }
-
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+api.interceptors.request.use((config) => {
+  const token = obtenerToken();
+  if (token) config.headers.set("Authorization", `Bearer ${token}`, false);
+  return config;
+});
 
 api.interceptors.response.use(undefined, (error) => {
   const autorizacion = error.config?.headers?.get?.("Authorization")

@@ -2,6 +2,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import api from "./api";
+import { crearTokenPrueba } from "../test/tokenPrueba";
+import { guardarSesion } from "../utils/autenticacion";
 import { registrarCompra } from "./compraService";
 import { toCompraRequestDTO } from "../dto/compraDto";
 
@@ -55,17 +57,13 @@ describe("DTO de compras", () => {
 describe("Servicio de compras", () => {
   let adapterOriginal;
   let responder;
+  let token;
 
   beforeEach(() => {
     localStorage.clear();
 
-    localStorage.setItem(
-      "admin_autenticado",
-      JSON.stringify({
-        token: "jwt-de-prueba",
-        usuario: { id: 1, rol: "CLIENTE" }
-      })
-    );
+    token = crearTokenPrueba();
+    guardarSesion({ token, usuario: { id: 1, rol: "CLIENTE" } });
 
     adapterOriginal = api.defaults.adapter;
     responder = vi.fn();
@@ -113,7 +111,7 @@ describe("Servicio de compras", () => {
     const [peticion] = responder.mock.lastCall;
 
     expect(peticion.headers.get("Authorization"))
-      .toBe("Bearer jwt-de-prueba");
+      .toBe(`Bearer ${token}`);
   });
 
   it("rechaza una respuesta distinta de HTTP 201", async () => {

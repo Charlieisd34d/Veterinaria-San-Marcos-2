@@ -34,19 +34,23 @@ describe("API de usuarios", () => {
   it("envía correo y contraseña y retorna el objeto de sesión completo", async () => {
     const sesion = { token, tipo: "Bearer", usuario };
     responder.mockReturnValue(sesion);
+    guardarSesion({ token: crearTokenPrueba(4_000_000_000), usuario });
 
     expect(await iniciarSesion(crearLoginDto(formulario))).toEqual(sesion);
     const [peticion] = responder.mock.lastCall;
     expect(peticion).toMatchObject({ method: "post", url: "/auth/login" });
+    expect(peticion.headers.toJSON()).not.toHaveProperty("Authorization");
     expect(JSON.parse(peticion.data)).toEqual({ correo: "ana@test.cl", password: " clave segura " });
   });
 
   it("registra con nombre, correo y contraseña", async () => {
     responder.mockReturnValue(usuario);
+    guardarSesion({ token: crearTokenPrueba(4_000_000_000), usuario });
 
     expect(await registrarUsuario(crearRegistroUsuarioDto(formulario))).toEqual(usuario);
     const [peticion] = responder.mock.lastCall;
     expect(peticion).toMatchObject({ method: "post", url: "/auth/registro" });
+    expect(peticion.headers.toJSON()).not.toHaveProperty("Authorization");
     expect(JSON.parse(peticion.data)).toEqual({
       nombre: "Ana", correo: "ana@test.cl", password: " clave segura ",
     });
