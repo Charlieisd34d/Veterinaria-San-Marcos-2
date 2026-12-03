@@ -18,6 +18,7 @@ function PaginaContacto() {
         titulo={datosContacto.titulo}
         subtitulo={datosContacto.subtitulo}
         infoContacto={datosContacto.infoContacto}
+        ubicacion={datosContacto.ubicacion}
         textoBoton={datosContacto.textoBoton}
         onEnviar={guardarMensajeContacto}
       />

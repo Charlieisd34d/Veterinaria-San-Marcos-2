@@ -23,6 +23,18 @@
 .sesion-cliente { max-width: 32rem; }
 .barra-lateral-admin { width: 280px; }
 
+.mapa-contacto-contenedor {
+  width: 100%;
+  max-width: 100%;
+  min-height: 280px;
+}
+
+.mapa-contacto {
+  height: clamp(260px, 45vw, 420px);
+  min-height: 260px;
+  width: 100%;
+}
+
 .icono-admin {
   width: 42px;
   height: 42px;

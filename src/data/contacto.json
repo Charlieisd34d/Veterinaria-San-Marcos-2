@@ -1,11 +1,17 @@
 {
   "titulo": "Contacto",
   "subtitulo": "Escríbenos o visítanos en Rancagua.",
+  "ubicacion": {
+    "direccion": "Avenida Cachapoal 95, Rancagua, Chile",
+    "latitud": -34.175521,
+    "longitud": -70.7422797,
+    "zoom": 17
+  },
   "textoBoton": "Enviar mensaje",
   "infoContacto": [
     {
       "tituloSeccion": "Dirección",
-      "textoDetalle": "Av. Cachapoal 548, Rancagua",
+      "usarDireccion": true,
       "iconoClase": "bi bi-geo-alt text-success"
     },
     {
