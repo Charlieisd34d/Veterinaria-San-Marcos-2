@@ -25,6 +25,7 @@ import PaginaIniciarSesion from "./pages/PaginaInicioSesion";
 import PaginaRegistro from "./pages/PaginaRegistro";
 import { ComprobanteCitaCliente, ComprobantePedidoAdmin, ComprobanteSolicitudAdmin } from "./pages/PaginaSolicitudDetalle";
 import PaginaHistorialCitas from "./pages/PaginaHistorialCitas";
+import PaginaMisMascotas from "./pages/PaginaMisMascotas";
 import { useRevalidacionSesion } from "./hooks/useRevalidacionSesion";
 import { useSesion, useVencimientoSesion } from "./hooks/useSesion";
 import { ROLES, ROLES_GESTION_CITAS, tieneRol } from "./utils/permisos";
@@ -77,6 +78,7 @@ function App() {
               <Route path="/servicios" element={<PaginaServicios />} />
               <Route path="/historial-citas" element={<RutaProtegida roles={rolesCliente}><PaginaHistorialCitas /></RutaProtegida>} />
               <Route path="/historial-citas/:id" element={<RutaProtegida roles={rolesCliente}><ComprobanteCitaCliente /></RutaProtegida>} />
+              <Route path="/mis-mascotas" element={<RutaProtegida roles={rolesCliente}><PaginaMisMascotas /></RutaProtegida>} />
               <Route path="/productos" element={<PaginaProductos />} />
               <Route path="/producto/:id" element={<PaginaDetalleProducto />} />
               <Route path="/nosotros" element={<PaginaNosotros />} />
