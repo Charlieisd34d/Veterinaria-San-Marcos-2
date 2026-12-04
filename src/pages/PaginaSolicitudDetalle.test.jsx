@@ -32,6 +32,11 @@ beforeEach(() => {
   peticiones = [];
   restaurarApi = simularApi((config) => {
     const sesion = obtenerSesion();
+    if (config.url === "/v1/servicios") return [{
+      id: 1, codigo: "CONS-GEN", nombre: "Consulta general", categoria: "Consulta",
+      especies: ["Perro", "Gato"], duracionMinutos: 30, precio: 25000,
+      observaciones: "Evaluación integral", activo: true,
+    }];
     expect(config.headers.get("Authorization")).toBe(`Bearer ${sesion.token}`);
     if (config.url === "/productos") return productos;
     if (config.url === "/usuarios") {
@@ -97,7 +102,7 @@ async function elegirOperacion(nombre, fecha) {
 it("registra una cita con la API y el cliente solo puede consultar su propio folio", async () => {
   iniciarSesion(101);
   abrir("/servicios");
-  fireEvent.click(screen.getAllByRole("button", { name: "Reservar servicio" })[0]);
+  fireEvent.click((await screen.findAllByRole("button", { name: "Reservar servicio" }))[0]);
   const dialogo = within(screen.getByRole("dialog"));
   fireEvent.change(dialogo.getByLabelText("Nombre de la Mascota"), { target: { value: "Firulais" } });
   fireEvent.change(dialogo.getByLabelText("Motivo de la cita"), { target: { value: "Control anual" } });

@@ -1,23 +1,55 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PlantillaPublica from '../components/templates/PlantillaPublica';
 import FormularioCita from '../components/organisms/FormularioCita';
 import TarjetaServicio from '../components/molecules/TarjetaServicio';
+import ModalComun from '../components/molecules/ModalComun';
 import datosFormularioCita from '../data/formularioCita.json';
-import serviciosData from '../data/servicios.json';
 import { crearCitaApi } from '../services/solicitudesApi';
+import { listarServicios, obtenerServicio } from '../services/servicioService';
 import { mensajeErrorCita } from '../utils/citasApi';
 import { CLAVE_SESION, obtenerSesion } from '../utils/autenticacion';
 import { obtenerClienteCitas } from '../utils/clienteCitas';
 import { useClienteCitas } from '../hooks/useClienteCitas';
 import { useTituloPagina } from '../hooks/useTituloPagina';
+import { formatearPrecio } from '../utils/formatoPrecio';
 
 function PaginaServicios() {
   useTituloPagina('Servicios');
   const cliente = useClienteCitas();
   const [solicitud, setSolicitud] = useState(null);
   const [confirmacion, setConfirmacion] = useState(null);
+  const [servicios, setServicios] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState('');
+  const [intento, setIntento] = useState(0);
+  const [busqueda, setBusqueda] = useState('');
+  const [categoria, setCategoria] = useState('');
+  const [especie, setEspecie] = useState('');
+  const [detalle, setDetalle] = useState(null);
+  const [cargandoDetalle, setCargandoDetalle] = useState(false);
+  const [errorDetalle, setErrorDetalle] = useState('');
+  const [detalleAbierto, setDetalleAbierto] = useState(false);
+  const detallePeticion = useRef({ id: 0, controller: null });
   const clienteId = cliente ? String(cliente.id) : null;
+
+  useEffect(() => {
+    const peticion = new AbortController();
+    setCargando(true);
+    setError('');
+    listarServicios(peticion.signal)
+      .then((datos) => {
+        if (!Array.isArray(datos)) throw new Error('Listado inválido.');
+        if (!peticion.signal.aborted) setServicios(datos.filter((servicio) => servicio.activo !== false));
+      })
+      .catch((fallo) => {
+        if (!peticion.signal.aborted) setError(fallo.response?.data?.mensaje || 'No se pudo cargar el catálogo de servicios.');
+      })
+      .finally(() => {
+        if (!peticion.signal.aborted) setCargando(false);
+      });
+    return () => peticion.abort();
+  }, [intento]);
 
   useEffect(() => {
     function alCambiarSesion(evento) {
@@ -27,6 +59,10 @@ function PaginaServicios() {
     }
     window.addEventListener('storage', alCambiarSesion);
     return () => window.removeEventListener('storage', alCambiarSesion);
+  }, []);
+
+  useEffect(() => () => {
+    detallePeticion.current.controller?.abort();
   }, []);
 
   function abrirModalParaServicio(tituloServicio) {
@@ -64,6 +100,59 @@ function PaginaServicios() {
     }
   }
 
+  const categorias = [...new Set(servicios.map((servicio) => servicio.categoria).filter(Boolean))].sort();
+  const especies = [...new Set(servicios.flatMap((servicio) => servicio.especies || []))].sort();
+  const serviciosVisibles = servicios.filter((servicio) => {
+    const texto = `${servicio.nombre} ${servicio.codigo}`.toLocaleLowerCase();
+    return texto.includes(busqueda.trim().toLocaleLowerCase())
+      && (!categoria || servicio.categoria === categoria)
+      && (!especie || (servicio.especies || []).includes(especie));
+  });
+
+  function formatearDuracion(minutos) {
+    if (minutos < 60) return `${minutos} minutos`;
+    const horas = Math.floor(minutos / 60);
+    const minutosRestantes = minutos % 60;
+    const textoHoras = `${horas} ${horas === 1 ? 'hora' : 'horas'}`;
+    return minutosRestantes === 0 ? textoHoras : `${textoHoras} y ${minutosRestantes} minutos`;
+  }
+
+  async function abrirDetalle(id) {
+    detallePeticion.current.controller?.abort();
+    const controller = new AbortController();
+    const peticionId = detallePeticion.current.id + 1;
+    detallePeticion.current = { id: peticionId, controller };
+    setDetalleAbierto(true);
+    setCargandoDetalle(true);
+    setErrorDetalle('');
+    setDetalle(null);
+    try {
+      const servicio = await obtenerServicio(id, controller.signal);
+      if (detallePeticion.current.id === peticionId && !controller.signal.aborted) setDetalle(servicio);
+    } catch (fallo) {
+      if (!controller.signal.aborted && detallePeticion.current.id === peticionId) {
+        setErrorDetalle(fallo.response?.data?.mensaje || 'No se pudo cargar el detalle del servicio.');
+      }
+    } finally {
+      if (detallePeticion.current.id === peticionId) setCargandoDetalle(false);
+    }
+  }
+
+  function cerrarDetalle() {
+    detallePeticion.current.controller?.abort();
+    detallePeticion.current = { id: detallePeticion.current.id + 1, controller: null };
+    setDetalleAbierto(false);
+    setCargandoDetalle(false);
+    setDetalle(null);
+    setErrorDetalle('');
+  }
+
+  function restablecerFiltros() {
+    setBusqueda('');
+    setCategoria('');
+    setEspecie('');
+  }
+
   return (
     <PlantillaPublica>
       <div className="mb-5 text-center">
@@ -90,21 +179,74 @@ function PaginaServicios() {
         </div>
       )}
 
+      <div className="row g-3 mb-4" aria-label="Filtros del catálogo">
+        <div className="col-12 col-md-4">
+          <label className="form-label" htmlFor="buscar-servicio">Buscar por nombre o código</label>
+          <input id="buscar-servicio" className="form-control" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} />
+        </div>
+        <div className="col-12 col-md-3">
+          <label className="form-label" htmlFor="filtro-categoria">Categoría</label>
+          <select id="filtro-categoria" className="form-select" value={categoria} onChange={(evento) => setCategoria(evento.target.value)}>
+            <option value="">Todas</option>
+            {categorias.map((valor) => <option key={valor} value={valor}>{valor}</option>)}
+          </select>
+        </div>
+        <div className="col-12 col-md-3">
+          <label className="form-label" htmlFor="filtro-especie">Especie</label>
+          <select id="filtro-especie" className="form-select" value={especie} onChange={(evento) => setEspecie(evento.target.value)}>
+            <option value="">Todas</option>
+            {especies.map((valor) => <option key={valor} value={valor}>{valor}</option>)}
+          </select>
+        </div>
+        <div className="col-12 col-md-2 d-flex align-items-end">
+          <button type="button" className="btn btn-outline-secondary w-100" onClick={restablecerFiltros}>
+            Restablecer filtros
+          </button>
+        </div>
+      </div>
+
+      {cargando && <div role="status" className="alert alert-info">Cargando catálogo de servicios…</div>}
+      {!cargando && error && (
+        <div role="alert" className="alert alert-danger d-flex justify-content-between align-items-center">
+          <span>{error}</span>
+          <button type="button" className="btn btn-outline-danger" onClick={() => setIntento((valor) => valor + 1)}>Reintentar</button>
+        </div>
+      )}
+      {!cargando && !error && servicios.length === 0 && <div className="alert alert-info">No hay servicios disponibles.</div>}
+      {!cargando && !error && servicios.length > 0 && serviciosVisibles.length === 0 && <div className="alert alert-info">No encontramos servicios con esos criterios.</div>}
+
       <div className="row g-4">
-        {serviciosData.map(function (servicio) {
+        {!cargando && !error && serviciosVisibles.map(function (servicio) {
           return (
             <div key={servicio.id} className="col-12 col-md-6">
               <TarjetaServicio
-                titulo={servicio.titulo}
-                descripcion={servicio.descripcion}
-                icono={servicio.icono}
+                titulo={servicio.nombre}
+                descripcion={servicio.observaciones || 'Servicio veterinario especializado.'}
+                subtitulo={`${servicio.categoria} · ${servicio.codigo}`}
+                icono="bi bi-heart-pulse"
+                detalles={[{ etiqueta: 'Especies', valor: (servicio.especies || []).join(', ') }, { etiqueta: 'Duración', valor: formatearDuracion(servicio.duracionMinutos) }]}
+                precio={formatearPrecio(servicio.precio)}
+                onDetalle={() => abrirDetalle(servicio.id)}
                 textoBoton="Reservar servicio"
-                onAccion={cliente ? () => abrirModalParaServicio(servicio.titulo) : undefined}
+                onAccion={cliente ? () => abrirModalParaServicio(servicio.nombre) : undefined}
               />
             </div>
           );
         })}
       </div>
+
+      <ModalComun show={detalleAbierto} onHide={cerrarDetalle} titulo={detalle?.nombre || 'Detalle del servicio'}>
+        {cargandoDetalle && <p role="status">Cargando detalle…</p>}
+        {errorDetalle && <p role="alert" className="text-danger">{errorDetalle}</p>}
+        {detalle && <div>
+          <p><strong>Código:</strong> {detalle.codigo}</p>
+          <p><strong>Categoría:</strong> {detalle.categoria}</p>
+          <p><strong>Especies:</strong> {(detalle.especies || []).join(', ')}</p>
+          <p><strong>Precio:</strong> {formatearPrecio(detalle.precio)}</p>
+          <p><strong>Duración:</strong> {formatearDuracion(detalle.duracionMinutos)}</p>
+          <p><strong>Observaciones:</strong> {detalle.observaciones || 'Sin observaciones.'}</p>
+        </div>}
+      </ModalComun>
 
       {solicitud && solicitud.clienteId === clienteId && (
         <FormularioCita
