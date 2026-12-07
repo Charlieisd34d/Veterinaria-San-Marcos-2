@@ -19,6 +19,16 @@ const destinoOperacion = {
   cancelar: "CANCELADA",
 };
 
+export function formatearFechaHoraCita(valor) {
+  if (!valor) return "No registrada";
+  const [fecha, hora = ""] = String(valor).split("T");
+  return `${fecha} ${hora.slice(0, 5)}`.trim();
+}
+
+export function formatearDuracionCita(valor) {
+  return valor == null ? "Duración no registrada" : `${valor} minutos`;
+}
+
 export function presentarCita(cita) {
   return {
     ...cita,
@@ -26,6 +36,7 @@ export function presentarCita(cita) {
     servicio: cita.servicio || "Servicio no registrado",
     correo: cita.clienteCorreo,
     fecha: cita.fechaHora?.slice(0, 16).replace("T", " "),
+    fechaFin: cita.fechaHoraFin,
     creadaEn: cita.fechaCreacion,
     estado: nombresEstado[cita.estado] ?? cita.estado,
   };

@@ -13,17 +13,22 @@ import config from "../data/admin/solicitudesConfig.json";
 
 const textos = config.comprobante;
 
-function Comprobante({ solicitud, error, cargando, volver, textosComprobante = textos }) {
+function Comprobante({ solicitud, error, cargando, volver, esCita = false, textosComprobante = textos }) {
   const navigate = useNavigate();
-  useTituloPagina(textosComprobante.titulo);
+  const textosPresentacion = esCita
+    ? { ...textosComprobante, titulo: "Comprobante de solicitud de cita" }
+    : textosComprobante;
+  useTituloPagina(textosPresentacion.titulo);
 
   if (cargando) return <p role="status">Cargando comprobante…</p>;
 
   return (
     <ComprobanteSolicitud
       solicitud={solicitud}
-      textos={error ? { ...textosComprobante, noEncontrada: error } : textosComprobante}
+      esCita={esCita}
+      textos={error ? { ...textosPresentacion, noEncontrada: error } : textosPresentacion}
       onVolver={() => navigate(volver)}
+      onImprimir={() => window.print()}
     />
   );
 }
@@ -65,6 +70,7 @@ export function ComprobanteSolicitudAdmin() {
         error={cita.error}
         cargando={cita.cargando}
         volver="/admin/solicitudes"
+        esCita
       />
       {datos && (
         <GestionCita
@@ -81,7 +87,7 @@ export function ComprobantePedidoAdmin() {
   const { id } = useParams();
   const pedido = usePedidosLocales().find((fila) => String(fila.id) === id);
   return (
-    <Comprobante solicitud={pedido} volver="/admin/solicitudes" />
+    <Comprobante solicitud={pedido} volver="/admin/solicitudes" esCita={false} />
   );
 }
 
@@ -95,6 +101,7 @@ export function ComprobanteCitaCliente() {
         error={cita.error}
         cargando={cita.cargando}
         volver="/historial-citas"
+        esCita
         textosComprobante={{ ...textos, volver: "Volver a Mis Citas" }}
       />
     </PlantillaPublica>

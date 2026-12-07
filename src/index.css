@@ -44,3 +44,15 @@
   width: 36px;
   height: 36px;
 }
+
+@media print {
+  body * { visibility: hidden !important; }
+  .comprobante-cita-print,
+  .comprobante-cita-print * { visibility: visible !important; }
+  .comprobante-cita-print {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+  }
+  .comprobante-cita-no-imprimir { display: none !important; }
+}
