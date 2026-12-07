@@ -12,13 +12,6 @@ const operacionesPorEstado = {
   REPROGRAMADA: ["aprobar", "cancelar"],
 };
 
-const destinoOperacion = {
-  aprobar: "CONFIRMADA",
-  postergar: "REPROGRAMADA",
-  completar: "COMPLETADA",
-  cancelar: "CANCELADA",
-};
-
 export function presentarCita({ motivo, ...cita }) {
   return {
     ...cita,
@@ -34,12 +27,6 @@ export function presentarCita({ motivo, ...cita }) {
 export function operacionesCita(estado, puedeEliminar) {
   const operaciones = operacionesPorEstado[estado] ?? [];
   return puedeEliminar ? [...operaciones, "eliminar"] : operaciones;
-}
-
-export function crearCambioCitaDto(accion, fechaHora) {
-  return accion === "postergar"
-    ? { estado: destinoOperacion[accion], fechaHora }
-    : { estado: destinoOperacion[accion] };
 }
 
 export function mensajeErrorCita(fallo) {

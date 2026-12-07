@@ -32,15 +32,17 @@ it("permite a un visitante consultar el listado y el detalle sin enviar un token
   restaurarApi = simularApi((config) => {
     rutas.push(config.url);
     expect(config.headers.toJSON()).not.toHaveProperty("Authorization");
-    if (config.url === "/productos") return [producto];
-    if (config.url === "/productos/9") return producto;
+    if (config.url === "/v1/productos") return [producto];
+    if (config.url === "/v1/productos/9") return producto;
   });
 
   abrir("/productos");
   fireEvent.click(await screen.findByRole("link", { name: "Ver detalle" }));
   expect(await screen.findByRole("heading", { name: "Collar" })).toBeInTheDocument();
   expect(window.location.pathname).toBe("/producto/9");
-  expect(rutas).toEqual(["/productos", "/productos/9"]);
+  expect(rutas).toEqual(["/v1/productos", "/v1/productos/9"]);
+  expect(localStorage.getItem("clientes")).toBeNull();
+  expect(localStorage.getItem("solicitudes")).toBeNull();
 });
 
 it("requiere iniciar sesión para gestionar productos", () => {
@@ -56,12 +58,14 @@ it("conserva la barra lateral al cambiar de módulo mientras revalida la sesión
   let confirmarSesion;
   const revalidacion = new Promise((resolver) => { confirmarSesion = resolver; });
   restaurarApi = simularApi(({ url }) => {
-    if (url === "/auth/me") return ++consultasSesion === 1 ? usuario : revalidacion;
-    if (url === "/categorias") return [{ id: 1, nombre: "Accesorios" }];
+    if (url === "/v1/auth/me") return ++consultasSesion === 1 ? usuario : revalidacion;
+    if (url === "/v1/categorias") return [{ id: 1, nombre: "Accesorios" }];
   });
 
   abrir("/admin/productos");
   await screen.findByText("No hay registros todavía.");
+  expect(localStorage.getItem("clientes")).toBeNull();
+  expect(localStorage.getItem("solicitudes")).toBeNull();
   const barraLateral = screen.getByRole("complementary");
   fireEvent.click(within(barraLateral).getByRole("button", { name: "Categorías" }));
 
@@ -81,15 +85,15 @@ it("revalida el rol vigente y permite que Recepcionista consulte el catálogo", 
   const recepcion = { id: 1, rol: "RECEPCIONISTA", activo: true };
   const urls = [];
   restaurarApi = simularApi((config) => {
-    if (config.url === "/auth/me") {
+    if (config.url === "/v1/auth/me") {
       expect(config.headers.get("Authorization")).toBe(`Bearer ${token}`);
     }
-    if (config.url === "/productos") {
+    if (config.url === "/v1/productos") {
       expect(config.headers.toJSON()).not.toHaveProperty("Authorization");
     }
     urls.push(config.url);
-    if (config.url === "/auth/me") return recepcion;
-    if (config.url === "/productos") return [{ id: 9, nombre: "Collar", precio: 1500 }];
+    if (config.url === "/v1/auth/me") return recepcion;
+    if (config.url === "/v1/productos") return [{ id: 9, nombre: "Collar", precio: 1500 }];
   });
 
   abrir("/admin/usuarios");
@@ -97,14 +101,14 @@ it("revalida el rol vigente y permite que Recepcionista consulte el catálogo", 
   expect(obtenerSesion()?.usuario).toEqual(recepcion);
   fireEvent.click(screen.getByRole("link", { name: "Volver al catálogo" }));
   expect(await screen.findByText("Collar")).toBeInTheDocument();
-  expect(urls).toEqual(expect.arrayContaining(["/auth/me", "/productos"]));
+  expect(urls).toEqual(expect.arrayContaining(["/v1/auth/me", "/v1/productos"]));
 });
 
 it("permite reintentar una revalidación y cierra la sesión ante un 401", async () => {
   guardarSesion({ token, usuario: { id: 1, rol: "CLIENTE" } });
   let intentos = 0;
   restaurarApi = simularApi((config) => {
-    if (config.url !== "/auth/me") throw new Error("Petición inesperada");
+    if (config.url !== "/v1/auth/me") throw new Error("Petición inesperada");
     intentos++;
     if (intentos === 1) throw new Error("Red no disponible");
     throw falloApi(config, 401, "Cuenta desactivada");
@@ -163,9 +167,9 @@ it.each([
   expect(await screen.findByRole("cell", { name: "Nombre actualizado" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Eliminar" }));
   await screen.findByText("No hay registros todavía.");
-  const endpoint = ruta;
+  const endpoint = `/v1${ruta}`;
   expect(peticiones).toEqual([
-    ["get", "/auth/me"], ["get", endpoint], ["post", endpoint], ["post", endpoint],
+    ["get", "/v1/auth/me"], ["get", endpoint], ["post", endpoint], ["post", endpoint],
     ["put", `${endpoint}/10`], ["delete", `${endpoint}/10`],
   ]);
 });

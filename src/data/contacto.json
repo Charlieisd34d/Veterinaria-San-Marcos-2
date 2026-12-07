@@ -6,7 +6,21 @@
     {
       "tituloSeccion": "Dirección",
       "textoDetalle": "Av. Cachapoal 548, Rancagua",
-      "iconoClase": "bi bi-geo-alt text-success"
+      "iconoClase": "bi bi-geo-alt text-success",
+      "tipo": "ubicacion",
+      "mapa": {
+        "titulo": "Cómo llegar",
+        "subtitulo": "Encuéntranos en Rancagua.",
+        "nombre": "Veterinaria San Marcos",
+        "descripcion": "Clínica veterinaria",
+        "ciudad": "Rancagua",
+        "region": "Región del Libertador General Bernardo O'Higgins",
+        "textoIndicaciones": "Ver indicaciones",
+        "urlIndicaciones": "https://www.google.com/maps/dir/?api=1&destination=Av.%20Cachapoal%20548%2C%20Rancagua%2C%20Chile",
+        "urlMapa": "https://www.openstreetmap.org/export/embed.html?bbox=-70.75621%2C-34.193231%2C-70.74621%2C-34.183231&layer=mapnik&marker=-34.188231%2C-70.75121",
+        "textoAlternativo": "Mapa de Rancagua con un punto de referencia aproximado de Veterinaria San Marcos",
+        "textoAclaracion": "El marcador es una referencia aproximada en Rancagua; la ubicación exacta del local debe confirmarse."
+      }
     },
     {
       "tituloSeccion": "Teléfono",

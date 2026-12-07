@@ -34,18 +34,37 @@ describe('productoService', () => {
   });
 
   it('crea un producto con id valido', async () => {
-    api.defaults.adapter = async (config) => ({
-      config,
-      data: { id: 7, nombre: 'Collar anti pulgas', stock: 10, precio: 25000 },
-      status: 200,
-      statusText: 'OK',
-      headers: {},
-    });
+    let peticion;
+    api.defaults.adapter = async (config) => {
+      peticion = config;
+      return {
+        config,
+        data: { id: 7, nombre: 'Collar anti pulgas', stock: 10, precio: 25000 },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+      };
+    };
 
-    const creado = await crearProducto({ nombre: 'Collar anti pulgas', stock: 10, precio: 25000 }, 'token');
+    const creado = await crearProducto({
+      nombre: ' Collar anti pulgas ',
+      categoria: ' Accesorios ',
+      precio: '25000',
+      stock: '10',
+      descripcion: ' Collar para control de pulgas ',
+      imagen: ' collar.jpg ',
+    }, 'token');
 
     expect(creado).toMatchObject({ nombre: 'Collar anti pulgas', stock: 10, precio: 25000 });
     expect(creado.id).toBeGreaterThan(0);
+    expect(JSON.parse(peticion.data)).toEqual({
+      nombre: 'Collar anti pulgas',
+      categoria: 'Accesorios',
+      precio: 25000,
+      stock: 10,
+      descripcion: 'Collar para control de pulgas',
+      imagen: 'collar.jpg',
+    });
   });
 
   it('actualiza y elimina un producto', async () => {
@@ -57,7 +76,14 @@ describe('productoService', () => {
       headers: {},
     });
 
-    const actualizado = await actualizarProducto(7, { stock: 15 }, 'token');
+    const actualizado = await actualizarProducto(7, {
+      nombre: 'Shampoo',
+      categoria: 'Higiene',
+      precio: '12000',
+      stock: '15',
+      descripcion: '',
+      imagen: '',
+    }, 'token');
     await eliminarProducto(7, 'token');
 
     expect(actualizado).toMatchObject({ id: 7, stock: 15 });

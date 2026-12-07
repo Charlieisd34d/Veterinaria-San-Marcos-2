@@ -71,7 +71,7 @@ En el backend, habilita CORS en Spring Security para el origen exacto desde el q
 
 Inicia el frontend con `npm run dev` y abre la URL que indica Vite. Reinicia Vite al cambiar `.env.local`. Si publicas el frontend compilado, configura la variable antes de ejecutar `npm run build`.
 
-Para verificar la conexión, consulta `GET /api/productos` desde la instancia del backend y luego desde el navegador. La API debe responder `200` con un arreglo JSON. Si responde en la instancia pero la conexión externa expira, comprueba la IP pública vigente y el acceso al puerto de Spring Boot. Si el navegador indica un error de CORS, revisa que `CORS_ALLOWED_ORIGINS` incluya el origen exacto del frontend.
+Para verificar la conexión, consulta `GET /api/v1/productos` desde la instancia del backend y luego desde el navegador. La API debe responder `200` con un arreglo JSON. Si responde en la instancia pero la conexión externa expira, comprueba la IP pública vigente y el acceso al puerto de Spring Boot. Si el navegador indica un error de CORS, revisa que `CORS_ALLOWED_ORIGINS` incluya el origen exacto del frontend.
 
 ---
 
@@ -109,17 +109,31 @@ Para ver el error de aserción y la salida distinta de cero, cambia temporalment
 
 Para probar el flujo público, abre `/registro`, crea una cuenta y luego ingresa con ese correo y contraseña en `/iniciar-sesion`.
 
-El panel requiere una cuenta activa con rol `ADMIN`. Desde **Administración → Usuarios → Crear administrador**, la aplicación usa `POST /api/auth/admin/registro`. **Editar** consulta `GET /api/usuarios/{id}` y permite asignar `ADMIN`, `RECEPCIONISTA` o `CLIENTE`. El registro público crea cuentas con rol `CLIENTE`.
+La administración general requiere una cuenta activa con rol `ADMIN`. **Administración → Solicitudes** también está disponible para `RECEPCIONISTA`. Desde **Administración → Usuarios → Crear administrador**, la aplicación usa `POST /api/v1/auth/admin/registro`. **Editar** consulta `GET /api/v1/usuarios/{id}` y permite asignar `ADMIN`, `RECEPCIONISTA` o `CLIENTE`. El registro público crea cuentas con rol `CLIENTE`.
 
-El listado y el detalle de productos se pueden consultar sin cuenta. El backend debe permitir las peticiones anónimas `GET /api/productos` y `GET /api/productos/{id}`. La gestión de usuarios y los cambios en productos y categorías requieren `ADMIN`.
+El listado y el detalle de productos se pueden consultar sin cuenta mediante `GET /api/v1/productos` y `GET /api/v1/productos/{id}`. Las categorías requieren una sesión vigente; su administración, la gestión de usuarios y los cambios en productos requieren `ADMIN`.
 
-El frontend lee el vencimiento `exp` del JWT para cerrar la sesión al expirar y consulta `GET /api/auth/me` al entrar a una ruta protegida. Si una petición autenticada responde `401`, se cierra la sesión que usó esa petición. El servidor valida el JWT y los permisos de cada operación.
+El frontend lee el vencimiento `exp` del JWT para cerrar la sesión al expirar y consulta `GET /api/v1/auth/me` al entrar a una ruta protegida. Si una petición autenticada responde `401`, se cierra la sesión que usó esa petición. El servidor valida el JWT y los permisos de cada operación.
 
 ### Contratos de integración para la Evaluación 3
 
-La rama backend de integración publica autenticación, usuarios, productos y categorías bajo `/api`. Los productos y categorías se leen de la base del backend, por lo que el catálogo de una base vacía aparecerá vacío. Los productos previos de `localStorage` no se transfieren de forma automática.
+La URL base de Axios termina en `/api`; los servicios usan rutas `/v1`. Autenticación, usuarios, catálogo, compras, solicitudes, reportes y productos críticos se consultan en el backend. Productos y categorías se leen de la base del backend, por lo que el catálogo de una base vacía aparecerá vacío. Los productos previos de `localStorage` no se transfieren de forma automática.
 
-El frontend consulta y gestiona las citas en `/api/v1/solicitudes` y muestra los conflictos de cambio de estado (`409`). Las compras nuevas se registran en `/api/compras`. El panel conserva la consulta de los pedidos guardados anteriormente en el navegador.
+El frontend consulta y gestiona las citas en `/api/v1/solicitudes` y muestra los conflictos de cambio de estado (`409`). Las compras nuevas se registran en `/api/v1/compras`; el reporte administrativo consulta `/api/v1/reportes` y permite filtrar citas y compras por fecha. El inventario reportado siempre corresponde al estado actual, y los montos de compras son declarados por el cliente, no verificados.
+
+El backend todavía no ofrece endpoints para fichas clínicas, fichas de clientes ni para listar el detalle de compras. Esos módulos y los pedidos históricos previos siguen usando almacenamiento local; el reporte del backend incluye las compras registradas por `/api/v1/compras`. Los mensajes del formulario de contacto también se conservan localmente.
+
+### Persistencia en el navegador
+
+| Clave | Datos | Motivo |
+| --- | --- | --- |
+| `admin_autenticado` | JWT y perfil mínimo de sesión | Mantiene la sesión del navegador; las rutas protegidas revalidan el usuario con `/api/v1/auth/me`. |
+| `carrito_san_marcos` | Carrito pendiente | Estado temporal del usuario antes de confirmar la compra en el backend. |
+| `clientes` | Fichas locales de clientes | Se conserva temporalmente: el backend no tiene endpoints de fichas de clientes o clínicas. |
+| `solicitudes` | Pedidos históricos locales | Se conserva temporalmente: el backend acepta compras nuevas, pero no ofrece listado ni detalle de compras. Las citas nuevas sí se consultan desde `/api/v1/solicitudes`. |
+| `mensajes_contacto_veterinaria` | Mensajes del formulario de contacto | Se conserva temporalmente porque el backend no tiene un endpoint de contacto. |
+
+Las cuentas, el catálogo, las categorías, las citas y las compras nuevas se persisten en el backend; no se guardan como registros locales. Las tres claves temporales (`clientes`, `solicitudes` y `mensajes_contacto_veterinaria`) podrán retirarse al implementar los endpoints correspondientes.
 
 ---
 
@@ -158,8 +172,8 @@ Esta subsección describe de forma directa las entradas y salidas del sistema a 
 
 #### A. Entradas del sistema
 - Autenticación (/iniciar-sesion): correo electrónico y contraseña.
-- Solicitud de citas (/): datos del dueño, datos de la mascota, servicio solicitado, fecha y bloque horario.
-- Gestión de solicitudes y fichas (/admin/solicitudes): filtros, estado de la cita, fecha/hora, diagnóstico, tratamiento y próximos controles.
+- Solicitud de citas (/servicios): mascota, motivo y fecha/hora; la API obtiene el dueño desde el JWT.
+- Gestión de solicitudes (/admin/solicitudes): consulta y cambio de estado de citas según rol.
 - Catálogo y carrito (/productos, /carrito): filtros por categoría, cantidad y resumen de compra.
 
 #### B. Salidas del sistema
@@ -212,9 +226,9 @@ El sistema de Veterinaria San Marcos se integra con tecnologías de software que
 - Protocolo: HTTP local del entorno de desarrollo.
 
 #### 2. Arquitectura de intercambio de datos
-- Axios conecta la autenticación, la administración de usuarios, el catálogo, las citas y las compras con la API Spring Boot.
+- Axios conecta autenticación, administración de usuarios, catálogo, citas, compras y reportes con la API Spring Boot en rutas `/api/v1`.
 - Los DTO preparan los cuerpos de las solicitudes en `src/dto`. Las páginas administran estado y errores y pasan los datos a los componentes por props.
-- Las fichas de clientes, los pedidos anteriores y el carrito usan persistencia local.
+- Las fichas locales de clientes, pedidos históricos previos, mensajes de contacto y el carrito usan persistencia local. El backend aún no tiene endpoints de fichas clínicas.
 
 #### 3. Seguridad y acceso
 - El frontend conserva el JWT de la sesión administrativa y envía la cabecera `Authorization: Bearer` en las operaciones protegidas.

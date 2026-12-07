@@ -1,7 +1,7 @@
 import api from "./api";
 
 export async function listarUsuarios(token, signal) {
-  const respuesta = await api.get("/usuarios", {
+  const respuesta = await api.get("/v1/usuarios", {
     headers: { Authorization: `Bearer ${token}` },
     signal,
   });
@@ -10,7 +10,7 @@ export async function listarUsuarios(token, signal) {
 }
 
 export async function actualizarUsuario(id, dto, token) {
-  const respuesta = await api.put(`/usuarios/${id}`, dto, {
+  const respuesta = await api.put(`/v1/usuarios/${id}`, dto, {
     headers: { Authorization: `Bearer ${token}` },
   });
 
@@ -18,13 +18,13 @@ export async function actualizarUsuario(id, dto, token) {
 }
 
 export async function desactivarUsuario(id, token) {
-  await api.patch(`/usuarios/${id}/desactivar`, null, {
+  await api.patch(`/v1/usuarios/${id}/desactivar`, null, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
 
 export async function obtenerUsuario(id, token) {
-  const respuesta = await api.get(`/usuarios/${encodeURIComponent(id)}`, {
+  const respuesta = await api.get(`/v1/usuarios/${encodeURIComponent(id)}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   return respuesta.data;

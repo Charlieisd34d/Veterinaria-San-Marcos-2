@@ -7,7 +7,8 @@ import { usePedidosLocales } from "../hooks/useSolicitudesAdministrativas";
 import { useSesion } from "../hooks/useSesion";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { cambiarEstadoCitaApi, eliminarCitaApi, obtenerCitaApi } from "../services/solicitudesApi";
-import { crearCambioCitaDto, mensajeErrorCita, operacionesCita, presentarCita } from "../utils/citasApi";
+import { crearCambioCitaDto } from "../dto/solicitudDto";
+import { mensajeErrorCita, operacionesCita, presentarCita } from "../utils/citasApi";
 import { ROLES, tieneRol } from "../utils/permisos";
 import config from "../data/admin/solicitudesConfig.json";
 

@@ -33,18 +33,26 @@ describe('categoriaService', () => {
   });
 
   it('crea una categoria con id valido', async () => {
-    api.defaults.adapter = async (config) => ({
-      config,
-      data: { id: 7, nombre: 'Medicamentos' },
-      status: 200,
-      statusText: 'OK',
-      headers: {},
-    });
+    let peticion;
+    api.defaults.adapter = async (config) => {
+      peticion = config;
+      return {
+        config,
+        data: { id: 7, nombre: 'Medicamentos' },
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+      };
+    };
 
-    const nueva = await crearCategoria({ nombre: 'Medicamentos' }, 'token');
+    const nueva = await crearCategoria({ nombre: ' Medicamentos ', descripcion: ' Medicamentos y vacunas ' }, 'token');
 
     expect(nueva).toMatchObject({ nombre: 'Medicamentos' });
     expect(nueva.id).toBeGreaterThan(0);
+    expect(JSON.parse(peticion.data)).toEqual({
+      nombre: 'Medicamentos',
+      descripcion: 'Medicamentos y vacunas',
+    });
   });
 
   it('actualiza y elimina una categoria', async () => {

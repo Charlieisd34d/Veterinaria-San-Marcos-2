@@ -37,16 +37,16 @@ it("permite elegir la cantidad desde el catálogo y reintentar el pedido si la A
   guardarSesion({ token: crearTokenPrueba(), usuario: { rol: "CLIENTE" } });
   let intentos = 0;
   restaurarApi = simularApi((config) => {
-    if (config.url === "/productos") return [producto];
-    if (config.url === "/productos/12") return producto;
-    if (config.url === "/compras" && config.method === "post") {
+    if (config.url === "/v1/productos") return [producto];
+    if (config.url === "/v1/productos/12") return producto;
+    if (config.url === "/v1/compras" && config.method === "post") {
       expect(JSON.parse(config.data)).toEqual({
         detalles: [{ productoId: "12", nombre: producto.nombre, cantidad: 2, precioUnitario: 2500 }],
       });
       if (++intentos === 1) throw falloApi(config, 409, "No se pudo guardar el pedido");
       return { id: 1 };
     }
-  }, ({ url }) => url === "/compras" ? 201 : 200);
+  }, ({ url }) => url === "/v1/compras" ? 201 : 200);
   await act(async () => abrir("/productos"));
   await act(async () => fireEvent.click(screen.getByRole("link", { name: "Ver detalle" })));
   fireEvent.change(await screen.findByRole("spinbutton", { name: "Cantidad" }), { target: { value: "2" } });

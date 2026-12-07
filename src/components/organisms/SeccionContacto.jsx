@@ -2,6 +2,7 @@ import { useState } from 'react';
 import TituloPrincipal from '../atoms/TituloPrincipal';
 import Parrafo from '../atoms/Parrafo';
 import CampoConEtiqueta from '../molecules/CampoConEtiqueta';
+import MapaInteractivo from '../molecules/MapaInteractivo';
 import TextoError from '../atoms/TextoError';
 import Boton from '../atoms/Boton';
 import AlertaCerrable from '../molecules/AlertaCerrable';
@@ -174,6 +175,8 @@ export default function SeccionContacto(props) {
           </div>
         </div>
       </div>
+
+      <MapaInteractivo {...props.mapa} />
     </div>
   );
 }

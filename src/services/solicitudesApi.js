@@ -1,4 +1,5 @@
 import api from "./api";
+import { crearCitaDto } from "../dto/solicitudDto";
 
 const ruta = "/v1/solicitudes";
 
@@ -17,7 +18,7 @@ export async function obtenerCitaApi(id, token, signal) {
 }
 
 export async function crearCitaApi(datos, token, signal) {
-  const { data } = await api.post(ruta, datos, opciones(token, signal));
+  const { data } = await api.post(ruta, crearCitaDto(datos), opciones(token, signal));
   return data;
 }
 
