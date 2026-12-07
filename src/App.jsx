@@ -5,6 +5,7 @@ import { ClientesProvider } from "./context/ClientesContext";
 import { SolicitudesProvider } from "./context/SolicitudesContext";
 import PaginaInicio from "./pages/PaginaInicio";
 import PaginaServicios from "./pages/PaginaServicios";
+import PaginaReservarCita from "./pages/PaginaReservarCita";
 import PaginaAdminResumen from "./pages/PaginaAdminResumen";
 import PaginaAdminSolicitudes from "./pages/PaginaAdminSolicitudes";
 import PaginaAdminCategorias from "./pages/PaginaAdminCategorias";
@@ -76,6 +77,7 @@ function App() {
             <Routes>
               <Route path="/" element={<PaginaInicio />} />
               <Route path="/servicios" element={<PaginaServicios />} />
+              <Route path="/reservar-cita" element={<RutaProtegida roles={rolesCliente}><PaginaReservarCita /></RutaProtegida>} />
               <Route path="/historial-citas" element={<RutaProtegida roles={rolesCliente}><PaginaHistorialCitas /></RutaProtegida>} />
               <Route path="/historial-citas/:id" element={<RutaProtegida roles={rolesCliente}><ComprobanteCitaCliente /></RutaProtegida>} />
               <Route path="/mis-mascotas" element={<RutaProtegida roles={rolesCliente}><PaginaMisMascotas /></RutaProtegida>} />

@@ -34,7 +34,10 @@ function TarjetaCita({ cita }) {
         <hr />
 
         <p className="mb-1">
-          <strong>Motivo:</strong> {cita.servicio || 'No especificado'}
+          <strong>Servicio:</strong> {cita.servicio || 'Servicio no registrado'}
+        </p>
+        <p className="mb-1">
+          <strong>Motivo:</strong> {cita.motivo || 'No especificado'}
         </p>
 
         <p className="mb-1">

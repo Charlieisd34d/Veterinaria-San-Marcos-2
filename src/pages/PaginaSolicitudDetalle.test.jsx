@@ -37,7 +37,10 @@ beforeEach(() => {
       especies: ["Perro", "Gato"], duracionMinutos: 30, precio: 25000,
       observaciones: "Evaluación integral", activo: true,
     }];
+    if (config.url === "/v1/servicios/1") return { id: 1, codigo: "CONS-GEN", nombre: "Consulta general", categoria: "Consulta", especies: ["Perro", "Gato"], duracionMinutos: 30, precio: 25000, observaciones: "Evaluacion integral", activo: true };
     expect(config.headers.get("Authorization")).toBe(`Bearer ${sesion.token}`);
+    if (config.url === "/v1/mascotas") return [{ id: 10, propietarioId: sesion.usuario.id, nombre: "Firulais", especie: "PERRO", sexo: "MACHO", activo: true }];
+    if (config.url === "/v1/servicios/1/disponibilidad") return { servicioId: 1, fecha: config.params.fecha, zonaHoraria: "America/Santiago", duracionMinutos: 30, requiereCoordinacion: false, disponible: true, disponibilidadReal: true, horasInicio: ["10:30"] };
     if (config.url === "/productos") return productos;
     if (config.url === "/usuarios") {
       return [{ id: 201, rol: "ADMIN" }, { id: 101, rol: "CLIENTE" }];
@@ -53,7 +56,7 @@ beforeEach(() => {
       if (!propias) throw falloApi(config, 403, "Sin permiso");
       const nueva = {
         id: 15, tipo: "CITA", clienteId, clienteNombre, clienteCorreo,
-        fechaCreacion: "2026-11-26T10:00:00", ...datos, estado: "PENDIENTE",
+        fechaCreacion: "2026-11-26T10:00:00", ...datos, mascota: "Firulais", servicio: "Consulta general", estado: "PENDIENTE",
       };
       citas.push(nueva);
       return nueva;
@@ -103,21 +106,21 @@ it("registra una cita con la API y el cliente solo puede consultar su propio fol
   iniciarSesion(101);
   abrir("/servicios");
   fireEvent.click((await screen.findAllByRole("button", { name: "Reservar servicio" }))[0]);
-  const dialogo = within(screen.getByRole("dialog"));
-  fireEvent.change(dialogo.getByLabelText("Nombre de la Mascota"), { target: { value: "Firulais" } });
-  fireEvent.change(dialogo.getByLabelText("Motivo de la cita"), { target: { value: "Control anual" } });
-  fireEvent.change(dialogo.getByLabelText("Fecha y hora deseadas"), { target: { value: fechaHora } });
-  fireEvent.click(dialogo.getByRole("button", { name: "Agendar Cita" }));
+  expect(await screen.findByRole("heading", { name: "Reservar cita veterinaria" })).toBeInTheDocument();
+  fireEvent.change(await screen.findByLabelText("Mascota"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Motivo"), { target: { value: "Control anual" } });
+  fireEvent.click(await screen.findByRole("button", { name: "10:30" }));
+  fireEvent.submit(screen.getByRole("button", { name: "Confirmar solicitud" }).closest("form"));
 
-  const enlace = await screen.findByRole("link", { name: "Ver comprobante" });
+  expect(await screen.findByRole("heading", { name: "Solicitud registrada correctamente" })).toBeInTheDocument();
   expect(peticiones[0]).toEqual({
     metodo: "post", ruta: rutaCitas,
-    datos: { mascota: "Firulais", fechaHora, motivo: "Consulta general: Control anual" },
+    datos: { mascotaId: 10, servicioId: 1, fechaHora: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T10:30:00$/), motivo: "Control anual" },
   });
-  fireEvent.click(enlace);
+  fireEvent.click(screen.getByRole("button", { name: "Ver detalle" }));
   expect(await screen.findByText("Solicitud N° 15")).toBeInTheDocument();
   expect(screen.getByText("cuenta-101@ejemplo.cl")).toBeInTheDocument();
-  expect(screen.getByText("2099-11-22 10:30")).toBeInTheDocument();
+  expect(screen.getByText(/10:30/)).toBeInTheDocument();
 
   abrir("/historial-citas");
   fireEvent.click(await screen.findByRole("link", { name: "Ver comprobante" }));
@@ -135,7 +138,7 @@ it("registra una cita con la API y el cliente solo puede consultar su propio fol
   abrir("/admin/solicitudes");
   const fila = (await screen.findByText("15")).closest("tr");
   expect(within(fila).getByText("Cuenta 101")).toBeInTheDocument();
-  expect(within(fila).getByText("Consulta general: Control anual")).toBeInTheDocument();
+  expect(within(fila).getByText("Consulta general")).toBeInTheDocument();
   fireEvent.click(within(fila).getByRole("button", { name: "Ver comprobante" }));
   expect(await screen.findByText("Solicitud N° 15")).toBeInTheDocument();
   expect(screen.getByText("Firulais")).toBeInTheDocument();

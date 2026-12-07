@@ -19,11 +19,11 @@ const destinoOperacion = {
   cancelar: "CANCELADA",
 };
 
-export function presentarCita({ motivo, ...cita }) {
+export function presentarCita(cita) {
   return {
     ...cita,
     cliente: cita.clienteNombre,
-    servicio: motivo,
+    servicio: cita.servicio || "Servicio no registrado",
     correo: cita.clienteCorreo,
     fecha: cita.fechaHora?.slice(0, 16).replace("T", " "),
     creadaEn: cita.fechaCreacion,
