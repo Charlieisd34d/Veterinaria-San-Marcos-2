@@ -10,6 +10,7 @@ import {
   crearProducto,
   eliminarProducto,
   listarProductos,
+  listarProductosCriticos,
   obtenerProducto,
 } from "../services/productoService";
 import { useSesion } from "./useSesion";
@@ -92,6 +93,44 @@ export function useCategorias() {
     eliminarCategoria,
   );
   return { ...datos, categorias: datos.filas };
+}
+
+export function useProductosCriticos() {
+  const token = useSesion()?.token;
+  const [respuesta, setRespuesta] = useState(null);
+  const [intento, setIntento] = useState(0);
+  const actual = respuesta?.token === token && respuesta?.intento === intento
+    ? respuesta
+    : null;
+
+  useEffect(() => {
+    if (!token) return;
+    const peticion = new AbortController();
+
+    listarProductosCriticos(token, peticion.signal)
+      .then((productos) => {
+        if (!Array.isArray(productos)) throw new Error("Listado inválido.");
+        if (!peticion.signal.aborted) setRespuesta({ token, intento, productos });
+      })
+      .catch((fallo) => {
+        if (!peticion.signal.aborted) {
+          setRespuesta({
+            token,
+            intento,
+            error: mensajeErrorCatalogo(fallo, "No se pudieron cargar los productos críticos."),
+          });
+        }
+      });
+
+    return () => peticion.abort();
+  }, [intento, token]);
+
+  return {
+    productos: actual?.productos ?? [],
+    error: actual?.error ?? "",
+    cargando: Boolean(token && !actual),
+    recargar: () => setIntento((valor) => valor + 1),
+  };
 }
 
 export function useProducto(id) {

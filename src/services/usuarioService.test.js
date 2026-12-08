@@ -38,7 +38,7 @@ describe("API de usuarios", () => {
 
     expect(await iniciarSesion(crearLoginDto(formulario))).toEqual(sesion);
     const [peticion] = responder.mock.lastCall;
-    expect(peticion).toMatchObject({ method: "post", url: "/auth/login" });
+    expect(peticion).toMatchObject({ method: "post", url: "/v1/auth/login" });
     expect(peticion.headers.toJSON()).not.toHaveProperty("Authorization");
     expect(JSON.parse(peticion.data)).toEqual({ correo: "ana@test.cl", password: " clave segura " });
   });
@@ -49,7 +49,7 @@ describe("API de usuarios", () => {
 
     expect(await registrarUsuario(crearRegistroUsuarioDto(formulario))).toEqual(usuario);
     const [peticion] = responder.mock.lastCall;
-    expect(peticion).toMatchObject({ method: "post", url: "/auth/registro" });
+    expect(peticion).toMatchObject({ method: "post", url: "/v1/auth/registro" });
     expect(peticion.headers.toJSON()).not.toHaveProperty("Authorization");
     expect(JSON.parse(peticion.data)).toEqual({
       nombre: "Ana", correo: "ana@test.cl", password: " clave segura ",
@@ -62,7 +62,7 @@ describe("API de usuarios", () => {
 
     expect(await registrarAdministrador(crearRegistroUsuarioDto(formulario), token)).toEqual(administrador);
     const [peticion] = responder.mock.lastCall;
-    expect(peticion).toMatchObject({ method: "post", url: "/auth/admin/registro" });
+    expect(peticion).toMatchObject({ method: "post", url: "/v1/auth/admin/registro" });
     expect(peticion.headers.get("Authorization")).toBe(`Bearer ${token}`);
     expect(JSON.parse(peticion.data)).toEqual({
       nombre: "Ana", correo: "ana@test.cl", password: " clave segura ",
@@ -74,7 +74,7 @@ describe("API de usuarios", () => {
 
     expect(await listarUsuarios(token)).toEqual([usuario]);
     const [peticion] = responder.mock.lastCall;
-    expect(peticion).toMatchObject({ method: "get", url: "/usuarios" });
+    expect(peticion).toMatchObject({ method: "get", url: "/v1/usuarios" });
     expect(peticion.headers.get("Authorization")).toBe(`Bearer ${token}`);
   });
 
@@ -83,7 +83,7 @@ describe("API de usuarios", () => {
 
     expect(await obtenerUsuario(1, token)).toEqual(usuario);
     const [peticion] = responder.mock.lastCall;
-    expect(peticion).toMatchObject({ method: "get", url: "/usuarios/1" });
+    expect(peticion).toMatchObject({ method: "get", url: "/v1/usuarios/1" });
     expect(peticion.headers.get("Authorization")).toBe(`Bearer ${token}`);
   });
 
@@ -92,7 +92,7 @@ describe("API de usuarios", () => {
 
     expect(await actualizarUsuario(1, crearActualizacionUsuarioDto({ ...formulario, rol: undefined }), token)).toEqual(usuario);
     const [peticion] = responder.mock.lastCall;
-    expect(peticion).toMatchObject({ method: "put", url: "/usuarios/1" });
+    expect(peticion).toMatchObject({ method: "put", url: "/v1/usuarios/1" });
     expect(peticion.headers.get("Authorization")).toBe(`Bearer ${token}`);
     expect(JSON.parse(peticion.data)).toEqual({ nombre: "Ana", correo: "ana@test.cl" });
   });
@@ -100,7 +100,7 @@ describe("API de usuarios", () => {
   it("desactiva con autorización aunque la respuesta llegue sin cuerpo", async () => {
     await expect(desactivarUsuario(1, token)).resolves.toBeUndefined();
     const [peticion] = responder.mock.lastCall;
-    expect(peticion).toMatchObject({ method: "patch", url: "/usuarios/1/desactivar" });
+    expect(peticion).toMatchObject({ method: "patch", url: "/v1/usuarios/1/desactivar" });
     expect(peticion.headers.get("Authorization")).toBe(`Bearer ${token}`);
   });
 });

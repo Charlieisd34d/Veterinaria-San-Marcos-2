@@ -2,6 +2,8 @@
 
 La medición se obtuvo con `npm run test:coverage` usando Vitest, jsdom y V8. El reporte HTML reproducible queda en `coverage/index.html`.
 
+Estos porcentajes y el conteo de pruebas corresponden al estado previo a la integración actual; deben regenerarse antes de usarse como cobertura vigente.
+
 | Métrica | Cobertura |
 | --- | ---: |
 | Sentencias | 69,78 % |

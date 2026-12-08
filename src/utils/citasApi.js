@@ -46,12 +46,6 @@ export function operacionesCita(estado) {
   return operacionesPorEstado[estado] ?? [];
 }
 
-export function crearCambioCitaDto(accion, fechaHora) {
-  return accion === "postergar"
-    ? { estado: destinoOperacion[accion], fechaHora }
-    : { estado: destinoOperacion[accion] };
-}
-
 export function mensajeErrorCita(fallo) {
   if (fallo.response?.status === 403) return "Tu cuenta no tiene permiso para esta operación.";
   if (fallo.response?.status === 404) return "No existe una solicitud con ese número.";

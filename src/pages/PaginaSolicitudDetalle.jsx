@@ -7,7 +7,8 @@ import { usePedidosLocales } from "../hooks/useSolicitudesAdministrativas";
 import { useSesion } from "../hooks/useSesion";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { cambiarEstadoCitaApi, obtenerCitaApi } from "../services/solicitudesApi";
-import { crearCambioCitaDto, mensajeErrorCita, operacionesCita, presentarCita } from "../utils/citasApi";
+import { crearCambioCitaDto } from "../dto/solicitudDto";
+import { mensajeErrorCita, operacionesCita, presentarCita } from "../utils/citasApi";
 import config from "../data/admin/solicitudesConfig.json";
 
 const textos = config.comprobante;

@@ -9,9 +9,38 @@ const rutaCitas = "/v1/solicitudes";
 const fechaHora = "2099-11-22T10:30";
 let citas;
 let productos;
+let reporte;
 let peticiones;
 let restaurarApi;
 let falloCancelacion;
+
+function crearReporte() {
+  return {
+    solicitudes: {
+      total: 0,
+      pendientes: 0,
+      confirmadas: 0,
+      completadas: 0,
+      canceladas: 0,
+      reprogramadas: 0,
+    },
+    compras: {
+      cantidad: 0,
+      montoDeclarado: 0,
+      montosVerificados: false,
+      porEstado: [],
+      productosMasComprados: [],
+    },
+    inventario: {
+      productos: 0,
+      unidadesEnStock: 0,
+      productosCriticos: 0,
+      umbralStockCritico: 15,
+      valorInventarioReferencial: 0,
+      categorias: 0,
+    },
+  };
+}
 
 function iniciarSesion(id, rol = "CLIENTE") {
   guardarSesion({
@@ -30,6 +59,7 @@ beforeEach(() => {
   localStorage.clear();
   citas = [];
   productos = [];
+  reporte = crearReporte();
   peticiones = [];
   falloCancelacion = null;
   restaurarApi = simularApi((config) => {
@@ -43,10 +73,12 @@ beforeEach(() => {
     expect(config.headers.get("Authorization")).toBe(`Bearer ${sesion.token}`);
     if (config.url === "/v1/mascotas") return [{ id: 10, propietarioId: sesion.usuario.id, nombre: "Firulais", especie: "PERRO", sexo: "MACHO", activo: true }];
     if (config.url === "/v1/servicios/1/disponibilidad") return { servicioId: 1, fecha: config.params.fecha, zonaHoraria: "America/Santiago", duracionMinutos: 30, requiereCoordinacion: false, disponible: true, disponibilidadReal: true, horasInicio: ["10:30"] };
-    if (config.url === "/productos") return productos;
-    if (config.url === "/usuarios") {
+    if (config.url === "/v1/productos") return productos;
+    if (config.url === "/v1/productos/criticos") return productos.filter(({ stock }) => stock <= 15);
+    if (config.url === "/v1/usuarios") {
       return [{ id: 201, rol: "ADMIN" }, { id: 101, rol: "CLIENTE" }];
     }
+    if (config.url === "/v1/reportes") return reporte;
     if (!config.url.startsWith(rutaCitas)) return;
 
     const { id: clienteId, rol, nombre: clienteNombre, correo: clienteCorreo } = sesion.usuario;
@@ -313,16 +345,16 @@ it("sale de Solicitudes cuando el JWT expira", async () => {
   }
 });
 
-it.each(["/admin", "/admin/reporte"])("mantiene disponible %s cuando la API de solicitudes devuelve 403", async (ruta) => {
+it("mantiene disponible /admin cuando la API de solicitudes devuelve 403", async () => {
   iniciarSesion(201, "ADMIN");
   restaurarApi();
   restaurarApi = simularApi((config) => {
     if (config.url === rutaCitas) throw falloApi(config, 403, "Sin permiso");
-    if (config.url === "/usuarios") return [];
-    if (config.url === "/productos") return [{ id: 1, nombre: "Alimento A", categoria: "Alimento", stock: 5 }];
+    if (config.url === "/v1/usuarios") return [];
+    if (config.url === "/v1/productos") return [{ id: 1, nombre: "Alimento A", categoria: "Alimento", stock: 5 }];
   });
 
-  abrir(ruta);
+  abrir("/admin");
   expect(await screen.findByText("No se pudieron cargar las estadísticas de solicitudes.")).toHaveAttribute("role", "status");
   expect(screen.queryByText("Tu cuenta no tiene permiso para esta operación.")).not.toBeInTheDocument();
   const tarjetaCriticos = within(screen.getByText("Ítems críticos", { selector: "small" }).closest(".card"));
@@ -338,6 +370,17 @@ it("muestra los totales de API en el resumen y en los módulos de administració
     { id: 2, nombre: "Alimento B", categoria: "Alimento", stock: 8 },
     { id: 3, nombre: "Alimento C", categoria: "Alimento", stock: 20 },
   ];
+  reporte = {
+    ...crearReporte(),
+    solicitudes: { total: 1, pendientes: 0, confirmadas: 0, completadas: 0, canceladas: 0, reprogramadas: 1 },
+    inventario: {
+      ...crearReporte().inventario,
+      productos: 3,
+      unidadesEnStock: 33,
+      productosCriticos: 2,
+      categorias: 1,
+    },
+  };
   abrir("/admin");
   const tarjeta = (texto) => within(screen.getByText(texto, { selector: "small" }).closest(".card"));
   await waitFor(() => expect(tarjeta("Solicitudes").getByText("1")).toBeInTheDocument());

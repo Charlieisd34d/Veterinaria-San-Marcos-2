@@ -91,7 +91,7 @@ describe("Servicio de compras", () => {
     const [peticion] = responder.mock.lastCall;
 
     expect(peticion.method).toBe("post");
-    expect(peticion.url).toBe("/compras");
+    expect(peticion.url).toBe("/v1/compras");
 
     expect(JSON.parse(peticion.data))
       .toEqual(toCompraRequestDTO(carrito));

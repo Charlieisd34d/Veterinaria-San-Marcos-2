@@ -66,6 +66,16 @@ function RutaAdministrativa() {
   return tieneRol(sesion, ROLES_GESTION_CITAS) ? <PlantillaAdmin /> : <Outlet />;
 }
 
+function PersistenciaLocalAdmin() {
+  return (
+    <ClientesProvider>
+      <SolicitudesProvider>
+        <Outlet />
+      </SolicitudesProvider>
+    </ClientesProvider>
+  );
+}
+
 function App() {
   useVencimientoSesion();
 
@@ -89,25 +99,26 @@ function App() {
               <Route path="/carrito" element={<PaginaCarrito />} />
               <Route path="/iniciar-sesion" element={<PaginaIniciarSesion />} />
               <Route path="/registro" element={<PaginaRegistro />} />
+          <Route element={<RutaAdministrativa />}>
+            <Route element={<PersistenciaLocalAdmin />}>
+              <Route path="/admin" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminResumen /></RutaProtegida>} />
+              <Route path="/admin/solicitudes" element={<RutaProtegida roles={ROLES_GESTION_CITAS}><PaginaAdminSolicitudes /></RutaProtegida>} />
+              <Route path="/admin/pedidos/:id" element={<RutaProtegida roles={rolesAdministracion}><ComprobantePedidoAdmin /></RutaProtegida>} />
+              <Route path="/admin/clientes" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminClientes /></RutaProtegida>} />
+              <Route path="/admin/historial" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminHistorial /></RutaProtegida>} />
+            </Route>
+            <Route path="/admin/solicitudes/:id" element={<RutaProtegida roles={ROLES_GESTION_CITAS}><ComprobanteSolicitudAdmin /></RutaProtegida>} />
+            <Route path="/admin/productos" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminProductos /></RutaProtegida>} />
+            <Route path="/admin/categorias" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminCategorias /></RutaProtegida>} />
+            <Route path="/admin/usuarios" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminUsuarios /></RutaProtegida>} />
+            <Route path="/admin/reporte" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminReporte /></RutaProtegida>} />
+            <Route path="/admin/reportes" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminReporte /></RutaProtegida>} />
+            <Route path="/admin/criticos" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminCriticos /></RutaProtegida>} />
+          </Route>
 
-              <Route element={<RutaAdministrativa />}>
-                <Route path="/admin" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminResumen /></RutaProtegida>} />
-                <Route path="/admin/solicitudes" element={<RutaProtegida roles={ROLES_GESTION_CITAS}><PaginaAdminSolicitudes /></RutaProtegida>} />
-                <Route path="/admin/solicitudes/:id" element={<RutaProtegida roles={ROLES_GESTION_CITAS}><ComprobanteSolicitudAdmin /></RutaProtegida>} />
-                <Route path="/admin/pedidos/:id" element={<RutaProtegida roles={rolesAdministracion}><ComprobantePedidoAdmin /></RutaProtegida>} />
-                <Route path="/admin/productos" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminProductos /></RutaProtegida>} />
-                <Route path="/admin/categorias" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminCategorias /></RutaProtegida>} />
-                <Route path="/admin/clientes" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminClientes /></RutaProtegida>} />
-                <Route path="/admin/usuarios" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminUsuarios /></RutaProtegida>} />
-                <Route path="/admin/historial" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminHistorial /></RutaProtegida>} />
-                <Route path="/admin/reporte" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminReporte /></RutaProtegida>} />
-                <Route path="/admin/reportes" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminReporte /></RutaProtegida>} />
-                <Route path="/admin/criticos" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminCriticos /></RutaProtegida>} />
-              </Route>
-
-              <Route path="*" element={<PaginaNoEncontrada />} />
-            </Routes>
-          </BrowserRouter>
+          <Route path="*" element={<PaginaNoEncontrada />} />
+        </Routes>
+      </BrowserRouter>
         </SolicitudesProvider>
       </ClientesProvider>
     </CarritoProvider>
