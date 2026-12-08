@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import PlantillaPublica from "../components/templates/PlantillaPublica";
 import AvisoPagina from "../components/organisms/AvisoPagina";
 import FormularioMascota from "../components/organisms/FormularioMascota";
@@ -30,6 +31,7 @@ function clasificarConflicto(mensaje) {
 
 function PaginaMisMascotas() {
   useTituloPagina("Mis mascotas");
+  const navigate = useNavigate();
   const sesion = useSesion();
   const token = sesion?.token;
   const [mascotas, setMascotas] = useState([]);
@@ -224,6 +226,7 @@ function PaginaMisMascotas() {
                 <TarjetaMascota
                   mascota={mascota}
                   onDetalle={abrirDetalle}
+                  onHistorial={(mascota) => navigate(`/mis-mascotas/${mascota.id}/historial`)}
                   onEditar={abrirFormulario}
                   onDesactivar={setMascotaDesactivar}
                   ocupado={desactivando}

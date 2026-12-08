@@ -1,6 +1,6 @@
 import Boton from "../atoms/Boton";
 
-function TarjetaMascota({ mascota, onDetalle, onEditar, onDesactivar, ocupado = false }) {
+function TarjetaMascota({ mascota, onDetalle, onEditar, onDesactivar, onHistorial, ocupado = false }) {
   return (
     <article className="card border-0 shadow-sm h-100">
       <div className="card-body d-flex flex-column">
@@ -14,6 +14,7 @@ function TarjetaMascota({ mascota, onDetalle, onEditar, onDesactivar, ocupado = 
         {mascota.pesoKg != null && <p className="text-muted mb-3"><strong>Peso:</strong> {mascota.pesoKg} kg</p>}
         <div className="d-flex flex-wrap gap-2 mt-auto pt-3">
           <Boton texto="Ver detalle" variante="outline-success" onClick={() => onDetalle(mascota)} deshabilitado={ocupado} />
+          <Boton texto="Ver historial clínico" variante="outline-success" onClick={() => onHistorial(mascota)} deshabilitado={ocupado} />
           <Boton texto="Editar" variante="outline-primary" onClick={() => onEditar(mascota)} deshabilitado={ocupado} />
           <Boton texto="Desactivar" variante="outline-danger" onClick={() => onDesactivar(mascota)} deshabilitado={ocupado} />
         </div>
