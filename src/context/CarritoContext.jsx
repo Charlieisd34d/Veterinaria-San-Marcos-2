@@ -6,7 +6,7 @@ const CLAVE_CARRITO = 'carrito_san_marcos';
 export function CarritoProvider({ children }) {
   const [carrito, setCarrito] = useState(() => {
     const guardado = localStorage.getItem(CLAVE_CARRITO);
-    return guardado ? JSON.parse(guardado) : [];
+    try { const datos = JSON.parse(guardado || '[]'); return Array.isArray(datos) ? datos : []; } catch { return []; }
   });
 
   useEffect(() => {
@@ -14,16 +14,17 @@ export function CarritoProvider({ children }) {
   }, [carrito]);
 
   const agregarAlCarrito = (producto, cantidad = 1) => {
+    if (!Number.isInteger(cantidad) || cantidad < 1 || (Number.isFinite(producto.stock) && producto.stock < 1)) return;
     setCarrito((prev) => {
       const existe = prev.find((item) => item.id === producto.id);
       if (existe) {
         return prev.map((item) =>
           item.id === producto.id
-            ? { ...item, cantidad: item.cantidad + cantidad }
+            ? { ...item, stock: producto.stock, cantidad: Math.min(item.cantidad + cantidad, Number.isFinite(producto.stock) ? producto.stock : 1000, 1000) }
             : item
         );
       }
-      return [...prev, { ...producto, cantidad }];
+      return [...prev, { ...producto, cantidad: Math.min(cantidad, Number.isFinite(producto.stock) ? producto.stock : 1000, 1000) }];
     });
   };
 
@@ -33,7 +34,7 @@ export function CarritoProvider({ children }) {
       return;
     }
     setCarrito((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, cantidad } : item))
+      prev.map((item) => (item.id === id ? { ...item, cantidad: Math.min(cantidad, Number.isFinite(item.stock) ? Math.max(1, item.stock) : 1000, 1000) } : item))
     );
   };
 

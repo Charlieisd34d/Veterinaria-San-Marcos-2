@@ -1,3 +1,4 @@
+import SelectorMedioPago from "../molecules/SelectorMedioPago";
 import { obtenerImagenProducto } from "../../utils/imagenProducto";
 import { formatearPrecio } from "../../utils/formatoPrecio";
 
@@ -15,8 +16,9 @@ export function CarritoOrganismo(props) {
               <i className="bi bi-check-circle-fill text-success display-1 mb-3"></i>
               <h3 className="fw-bold mb-2">¡Pedido confirmado!</h3>
               <p className="text-secondary mb-4">
-                Tu pedido ha sido registrado correctamente y se encuentra pendiente de pago. El carrito se ha vaciado.
+                Tu pedido ha sido registrado correctamente. El carrito se ha vaciado.
               </p>
+              {props.comprobante && <div className="mb-3"><p>Pedido #{props.comprobante.id}</p><p>Total oficial: {formatearPrecio(props.comprobante.total)}</p><p>Estado de pago: {props.comprobante.estadoPago}</p></div>}
               <button
                 type="button"
                 onClick={props.onIrTienda}
@@ -131,7 +133,7 @@ export function CarritoOrganismo(props) {
                           </span>
                           <button
                             type="button"
-                            disabled={props.procesando}
+                            disabled={props.procesando || (Number.isFinite(item.stock) && item.cantidad >= item.stock)}
                             onClick={() => props.onActualizarCantidad(item.id, item.cantidad + 1)}
                             className="btn btn-link text-dark p-0 text-decoration-none fw-bold"
                             style={{ width: "22px" }}
@@ -189,6 +191,7 @@ export function CarritoOrganismo(props) {
                 {formatearPrecio ? formatearPrecio(props.totalPrecio) : `$${props.totalPrecio}`}
               </span>
             </div>
+            <SelectorMedioPago valor={props.medioPago} onChange={props.onCambiarMedioPago} disabled={props.procesando} />
             <button
               type="button"
               disabled={props.procesando}

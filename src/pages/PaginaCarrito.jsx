@@ -16,6 +16,8 @@ export function PaginaCarrito() {
     totalPrecio
   } = useCarrito();
 
+  const [medioPago, setMedioPago] = useState("EFECTIVO");
+  const [comprobante, setComprobante] = useState(null);
   const [compraExitosa, setCompraExitosa] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState("");
@@ -36,7 +38,8 @@ export function PaginaCarrito() {
     setProcesando(true);
 
     try {
-      await registrarCompra(carrito);
+      const compra = await registrarCompra(carrito, medioPago);
+      setComprobante(compra);
 
       vaciarCarrito();
       setCompraExitosa(true);
@@ -48,6 +51,8 @@ export function PaginaCarrito() {
         setError("Tu sesión no es válida. Inicia sesión nuevamente.");
       } else if (estado === 403) {
         setError("No tienes permisos para realizar esta compra.");
+      } else if (estado === 409) {
+        setError(err?.response?.data?.mensaje || err?.response?.data?.message || "Stock insuficiente. Revisa las cantidades de tu carrito.");
       } else if (
         err?.code === "ERR_NETWORK" ||
         err?.code === "ECONNABORTED"
@@ -77,6 +82,9 @@ export function PaginaCarrito() {
         totalProductos={totalProductos}
         totalPrecio={totalPrecio}
         compraExitosa={compraExitosa}
+        comprobante={comprobante}
+        medioPago={medioPago}
+        onCambiarMedioPago={setMedioPago}
         procesando={procesando}
         error={error}
         onActualizarCantidad={actualizarCantidad}
