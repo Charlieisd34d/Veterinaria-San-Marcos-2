@@ -42,9 +42,8 @@ export function presentarCita(cita) {
   };
 }
 
-export function operacionesCita(estado, puedeEliminar) {
-  const operaciones = operacionesPorEstado[estado] ?? [];
-  return puedeEliminar ? [...operaciones, "eliminar"] : operaciones;
+export function operacionesCita(estado) {
+  return operacionesPorEstado[estado] ?? [];
 }
 
 export function crearCambioCitaDto(accion, fechaHora) {

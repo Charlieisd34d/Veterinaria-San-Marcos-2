@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import SeccionListado from "../components/organisms/SeccionListado";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import { useSolicitudesAdministrativas } from "../hooks/useSolicitudesAdministrativas";
@@ -8,7 +8,6 @@ import config from "../data/admin/solicitudesConfig.json";
 
 function PaginaAdminSolicitudes() {
   const navigate = useNavigate();
-  const { state } = useLocation();
   const { filas, error, cargando, reintentar } = useSolicitudesAdministrativas();
 
   useTituloPagina("Admin · Solicitudes");
@@ -23,7 +22,6 @@ function PaginaAdminSolicitudes() {
 
   return (
     <>
-      {state?.citaEliminada && <div className="alert alert-success" role="status">Cita eliminada.</div>}
       {error && (
         <div className="alert alert-danger" role="alert">
           <p>{error}</p>

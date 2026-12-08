@@ -25,7 +25,3 @@ export async function cambiarEstadoCitaApi(id, datos, token) {
   const { data } = await api.patch(`${ruta}/${encodeURIComponent(id)}/estado`, datos, opciones(token));
   return data;
 }
-
-export async function eliminarCitaApi(id, token) {
-  await api.delete(`${ruta}/${encodeURIComponent(id)}`, opciones(token));
-}

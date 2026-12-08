@@ -6,9 +6,8 @@ import { useDetalleCitaApi } from "../hooks/useCitasApi";
 import { usePedidosLocales } from "../hooks/useSolicitudesAdministrativas";
 import { useSesion } from "../hooks/useSesion";
 import { useTituloPagina } from "../hooks/useTituloPagina";
-import { cambiarEstadoCitaApi, eliminarCitaApi, obtenerCitaApi } from "../services/solicitudesApi";
+import { cambiarEstadoCitaApi, obtenerCitaApi } from "../services/solicitudesApi";
 import { crearCambioCitaDto, mensajeErrorCita, operacionesCita, presentarCita } from "../utils/citasApi";
-import { ROLES, tieneRol } from "../utils/permisos";
 import config from "../data/admin/solicitudesConfig.json";
 
 const textos = config.comprobante;
@@ -42,17 +41,11 @@ export function ComprobanteSolicitudAdmin() {
 
   async function confirmarOperacion({ accion, fechaHora }) {
     try {
-      if (accion === "eliminar") {
-        await eliminarCitaApi(id, sesion.token);
-        navigate("/admin/solicitudes", { replace: true, state: { citaEliminada: true } });
-        return null;
-      }
-
       const actualizada = await cambiarEstadoCitaApi(id, crearCambioCitaDto(accion, fechaHora), sesion.token);
       cita.actualizar(actualizada);
       return presentarCita(actualizada);
     } catch (fallo) {
-      if (fallo.response?.status === 409) {
+      if (fallo.response?.status === 409 || fallo.response?.status === 503 || !fallo.response) {
         try {
           cita.actualizar(await obtenerCitaApi(id, sesion.token));
         } catch {
@@ -75,7 +68,7 @@ export function ComprobanteSolicitudAdmin() {
       {datos && (
         <GestionCita
           key={id}
-          operaciones={operacionesCita(datos.estado, tieneRol(sesion, [ROLES.ADMIN]))}
+          operaciones={operacionesCita(datos.estado)}
           onConfirmar={confirmarOperacion}
         />
       )}
