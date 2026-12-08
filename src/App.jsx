@@ -20,6 +20,7 @@ import PaginaNosotros from "./pages/PaginaNosotros";
 import PaginaContacto from "./pages/PaginaContacto";
 import PaginaBlog from "./pages/PaginaBlog";
 import PaginaCarrito from "./pages/PaginaCarrito";
+import PaginaHistorialCompras from "./pages/PaginaHistorialCompras";
 import PaginaDetalleProducto from "./pages/PaginaDetalleProducto";
 import PaginaIniciarSesion from "./pages/PaginaInicioSesion";
 import PaginaRegistro from "./pages/PaginaRegistro";
@@ -90,6 +91,8 @@ function App() {
           <Route path="/nosotros" element={<PaginaNosotros />} />
           <Route path="/contacto" element={<PaginaContacto />} />
           <Route path="/blog" element={<PaginaBlog />} />
+          <Route path="/historial-compras" element={<RutaProtegida roles={rolesCliente}><PaginaHistorialCompras /></RutaProtegida>} />
+          <Route path="/historial-compras/:id" element={<RutaProtegida roles={rolesCliente}><PaginaHistorialCompras /></RutaProtegida>} />
           <Route path="/carrito" element={<PaginaCarrito />} />
           <Route path="/iniciar-sesion" element={<PaginaIniciarSesion />} />
           <Route path="/registro" element={<PaginaRegistro />} />

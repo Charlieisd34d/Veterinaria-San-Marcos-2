@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import SelectorMedioPago from "../molecules/SelectorMedioPago";
 import { obtenerImagenProducto } from "../../utils/imagenProducto";
 import { formatearPrecio } from "../../utils/formatoPrecio";
@@ -18,6 +19,7 @@ export function CarritoOrganismo(props) {
               <p className="text-secondary mb-4">
                 Tu pedido ha sido registrado correctamente. El carrito se ha vaciado.
               </p>
+              <Link className="btn btn-outline-success mb-3" to="/historial-compras">Mis compras</Link>
               {props.comprobante && <div className="mb-3"><p>Pedido #{props.comprobante.id}</p><p>Total oficial: {formatearPrecio(props.comprobante.total)}</p><p>Estado de pago: {props.comprobante.estadoPago}</p></div>}
               <button
                 type="button"
