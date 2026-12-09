@@ -42,6 +42,7 @@ it("permite elegir la cantidad desde el catálogo y reintentar el pedido si la A
     if (config.url === "/v1/compras" && config.method === "post") {
       expect(JSON.parse(config.data)).toEqual({
         detalles: [{ productoId: "12", nombre: producto.nombre, cantidad: 2, precioUnitario: 2500 }],
+        medioPago: "EFECTIVO",
       });
       if (++intentos === 1) throw falloApi(config, 409, "No se pudo guardar el pedido");
       return { id: 1 };

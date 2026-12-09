@@ -111,7 +111,7 @@ describe("PaginaCarrito", () => {
     montar();
     await confirmarPedido();
 
-    expect(registrarCompra).toHaveBeenCalledWith([producto]);
+    expect(registrarCompra).toHaveBeenCalledWith([producto], "EFECTIVO");
 
     expect(contenedor.textContent)
       .toContain("¡Pedido confirmado!");
@@ -137,6 +137,34 @@ describe("PaginaCarrito", () => {
     expect(JSON.parse(
       localStorage.getItem("carrito_san_marcos")
     )).toEqual([producto]);
+  });
+
+  it("envia el medio seleccionado y muestra el total oficial", async () => {
+    registrarCompra.mockResolvedValue({
+      id: 42, estado: "PENDIENTE", total: 7000,
+      medioPago: "TARJETA_SIMULADA", estadoPago: "SIMULADO"
+    });
+    montar();
+    const selector = contenedor.querySelector("#medioPago");
+    act(() => {
+      selector.value = "TARJETA_SIMULADA";
+      selector.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await confirmarPedido();
+    expect(registrarCompra).toHaveBeenCalledWith([producto], "TARJETA_SIMULADA");
+    expect(contenedor.textContent).toContain("Pedido #42");
+    expect(contenedor.textContent).toMatch(/Total oficial:.*7[.,]000/);
+    expect(contenedor.textContent).toContain("Estado de pago: SIMULADO");
+  });
+
+  it("conserva el carrito cuando falta stock", async () => {
+    registrarCompra.mockRejectedValue({
+      response: { status: 409, data: { mensaje: "Stock insuficiente" } }
+    });
+    montar();
+    await confirmarPedido();
+    expect(contenedor.textContent).toContain("Stock insuficiente");
+    expect(JSON.parse(localStorage.getItem("carrito_san_marcos"))).toEqual([producto]);
   });
 
   it("informa cuando la sesion no es valida", async () => {
