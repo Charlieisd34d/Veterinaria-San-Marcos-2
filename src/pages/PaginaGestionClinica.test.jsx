@@ -42,7 +42,7 @@ const atencion = { id: 7, mascotaId: 10, fechaAtencion: "2026-12-01T10:30:00", m
 let restaurarApi;
 let resolverEscritura;
 
-function preparar(rol = "ADMIN", mascotas = [activa, inactiva], citas = [], historial = []) {
+function preparar(rol = "ADMIN", mascotas = [activa, inactiva], citas = [], historial = [], ruta = "/admin/historial-clinico") {
   localStorage.clear();
   guardarSesion({ token: crearTokenPrueba(), usuario: { id: 201, nombre: "Personal", rol } });
   mocks.listarMascotas.mockResolvedValue(mascotas);
@@ -52,7 +52,7 @@ function preparar(rol = "ADMIN", mascotas = [activa, inactiva], citas = [], hist
   mocks.crearAtencionClinica.mockResolvedValue(atencion);
   mocks.actualizarAtencionClinica.mockResolvedValue(atencion);
   restaurarApi = simularApi();
-  window.history.replaceState(null, "", "/admin/historial-clinico");
+  window.history.replaceState(null, "", ruta);
   render(<App />);
 }
 
@@ -66,6 +66,12 @@ afterEach(() => {
 });
 
 describe("PaginaGestionClinica", () => {
+  it("selecciona el paciente enlazado desde los avisos", async () => {
+    preparar("ADMIN", [activa, inactiva], [], [], "/admin/historial-clinico?mascotaId=10");
+    await waitFor(() => expect(mocks.listarHistorialClinico).toHaveBeenCalledWith(10, expect.any(String), expect.any(AbortSignal)));
+    expect(screen.getByRole("option", { name: /Firulais/ })).toHaveAttribute("aria-selected", "true");
+  });
+
   it.each(["ADMIN", "RECEPCIONISTA"])("permite el acceso al rol %s", async (rol) => {
     preparar(rol);
     expect(await screen.findByRole("heading", { name: "Gestión clínica" })).toBeInTheDocument();

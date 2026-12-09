@@ -204,9 +204,12 @@ function PaginaMisMascotas() {
             <h1 id="titulo-mis-mascotas" className="fw-bold mb-2">Mis mascotas</h1>
             <p className="text-muted mb-0">Administra la información de tus compañeros para brindarte una atención más completa.</p>
           </div>
-          <button type="button" className="btn btn-success" onClick={() => abrirFormulario()} disabled={cargando || Boolean(error)}>
-            Registrar mascota
-          </button>
+          <div className="d-flex flex-wrap gap-2">
+            <button type="button" className="btn btn-outline-success" onClick={() => navigate("/avisos-vacunacion")}>Avisos de vacunación</button>
+            <button type="button" className="btn btn-success" onClick={() => abrirFormulario()} disabled={cargando || Boolean(error)}>
+              Registrar mascota
+            </button>
+          </div>
         </div>
 
         {cargando && <p role="status">Cargando tus mascotas…</p>}

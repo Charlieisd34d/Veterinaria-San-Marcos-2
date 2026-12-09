@@ -22,6 +22,11 @@ export async function listarVacunasMascota(mascotaId, token, signal) {
   return data;
 }
 
+export async function listarAvisosVacunacion(token, signal) {
+  const { data } = await api.get("/v1/vacunas/avisos", opciones(token, signal));
+  return data;
+}
+
 export async function obtenerAtencionClinica(atencionId, token, signal) {
   const { data } = await api.get(
     `/v1/atenciones/${encodeURIComponent(atencionId)}`,

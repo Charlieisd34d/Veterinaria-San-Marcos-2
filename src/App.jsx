@@ -29,6 +29,7 @@ import PaginaHistorialCitas from "./pages/PaginaHistorialCitas";
 import PaginaMisMascotas from "./pages/PaginaMisMascotas";
 import PaginaHistorialClinico from "./pages/PaginaHistorialClinico";
 import PaginaGestionClinica from "./pages/PaginaGestionClinica";
+import PaginaAvisosVacunacion from "./pages/PaginaAvisosVacunacion";
 import { useRevalidacionSesion } from "./hooks/useRevalidacionSesion";
 import { useSesion, useVencimientoSesion } from "./hooks/useSesion";
 import { ROLES, ROLES_GESTION_CITAS, tieneRol } from "./utils/permisos";
@@ -93,6 +94,7 @@ function App() {
               <Route path="/historial-citas" element={<RutaProtegida roles={rolesCliente}><PaginaHistorialCitas /></RutaProtegida>} />
               <Route path="/historial-citas/:id" element={<RutaProtegida roles={rolesCliente}><ComprobanteCitaCliente /></RutaProtegida>} />
               <Route path="/mis-mascotas" element={<RutaProtegida roles={rolesCliente}><PaginaMisMascotas /></RutaProtegida>} />
+              <Route path="/avisos-vacunacion" element={<RutaProtegida roles={rolesCliente}><PaginaAvisosVacunacion /></RutaProtegida>} />
               <Route path="/mis-mascotas/:id/historial" element={<RutaProtegida roles={rolesCliente}><PaginaHistorialClinico /></RutaProtegida>} />
               <Route path="/productos" element={<PaginaProductos />} />
               <Route path="/producto/:id" element={<PaginaDetalleProducto />} />
@@ -107,6 +109,7 @@ function App() {
               <Route path="/admin" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminResumen /></RutaProtegida>} />
               <Route path="/admin/solicitudes" element={<RutaProtegida roles={ROLES_GESTION_CITAS}><PaginaAdminSolicitudes /></RutaProtegida>} />
               <Route path="/admin/historial-clinico" element={<RutaProtegida roles={ROLES_GESTION_CITAS}><PaginaGestionClinica /></RutaProtegida>} />
+              <Route path="/admin/avisos-vacunacion" element={<RutaProtegida roles={ROLES_GESTION_CITAS}><PaginaAvisosVacunacion personal /></RutaProtegida>} />
               <Route path="/admin/pedidos/:id" element={<RutaProtegida roles={rolesAdministracion}><ComprobantePedidoAdmin /></RutaProtegida>} />
               <Route path="/admin/clientes" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminClientes /></RutaProtegida>} />
               <Route path="/admin/historial" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminHistorial /></RutaProtegida>} />

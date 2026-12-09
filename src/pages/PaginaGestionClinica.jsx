@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { listarMascotas } from "../services/mascotaService";
 import { listarCitasApi } from "../services/solicitudesApi";
 import {
@@ -231,6 +232,8 @@ function ResumenAtencion({ atencion }) {
 }
 
 function PaginaGestionClinica() {
+  const [parametros] = useSearchParams();
+  const pacienteEnlace = parametros.get("mascotaId");
   const sesion = useSesion();
   const token = sesion?.token;
   const [mascotas, setMascotas] = useState([]);
@@ -312,6 +315,15 @@ function PaginaGestionClinica() {
 
   useEffect(() => () => { controlHistorial.current?.abort(); }, []);
 
+  useEffect(() => {
+    if (!pacienteEnlace || !/^\d+$/.test(pacienteEnlace) || mascotaActual.current || mascotas.length === 0) return;
+    const encontrada = mascotas.find((item) => String(item.id) === pacienteEnlace);
+    if (!encontrada) return;
+    mascotaActual.current = encontrada;
+    setMascota(encontrada);
+    cargarHistorial(encontrada.id);
+  }, [pacienteEnlace, mascotas, cargarHistorial]);
+
   const resultados = useMemo(() => {
     const texto = busqueda.trim().toLocaleLowerCase();
     if (!texto) return mascotas;
@@ -352,7 +364,7 @@ function PaginaGestionClinica() {
 
   return (
     <section aria-labelledby="titulo-gestion-clinica">
-      <div className="mb-4"><span className="badge rounded-pill bg-success-subtle text-success border px-3 py-2 mb-3">Uso interno</span><h1 id="titulo-gestion-clinica" className="fw-bold mb-2">Gestión clínica</h1><p className="text-muted mb-0">Consulta trazable de pacientes y registro clínico para personal autorizado.</p></div>
+      <div className="mb-4"><span className="badge rounded-pill bg-success-subtle text-success border px-3 py-2 mb-3">Uso interno</span><h1 id="titulo-gestion-clinica" className="fw-bold mb-2">Gestión clínica</h1><p className="text-muted mb-2">Consulta trazable de pacientes y registro clínico para personal autorizado.</p><Link className="btn btn-outline-success" to="/admin/avisos-vacunacion">Consultar avisos de vacunación</Link></div>
       {error && <div className="alert alert-danger" role="alert"><p className="mb-2">{error}</p>{conflicto && <button type="button" className="btn btn-outline-danger" onClick={() => mascota && cargarHistorial(mascota.id)}>Recargar datos actualizados</button>}</div>}
       {solicitudesError && <div className="alert alert-warning" role="alert">{solicitudesError}</div>}
       <div className="row g-4">
