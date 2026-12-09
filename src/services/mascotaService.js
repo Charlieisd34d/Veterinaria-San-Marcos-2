@@ -6,8 +6,8 @@ function opciones(token, signal) {
   return { headers: { Authorization: `Bearer ${token}` }, signal };
 }
 
-export async function listarMascotas(token, signal) {
-  const { data } = await api.get(RUTA, opciones(token, signal));
+export async function listarMascotas(token, signal, activos = true) {
+  const { data } = await api.get(RUTA, { ...opciones(token, signal), params: { activos } });
   return data;
 }
 

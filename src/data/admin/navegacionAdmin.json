@@ -5,6 +5,7 @@
   "enlaces": [
     { "id": 1, "etiqueta": "Resumen", "enlace": "/admin", "claseIcono": "bi bi-speedometer2" },
     { "id": 2, "etiqueta": "Solicitudes", "enlace": "/admin/solicitudes", "claseIcono": "bi bi-receipt" },
+    { "id": 9, "etiqueta": "Gestión clínica", "enlace": "/admin/historial-clinico", "claseIcono": "bi bi-heart-pulse" },
     { "id": 3, "etiqueta": "Productos", "enlace": "/admin/productos", "claseIcono": "bi bi-box-seam" },
     { "id": 4, "etiqueta": "Ítems críticos", "enlace": "/admin/criticos", "claseIcono": "bi bi-exclamation-triangle" },
     { "id": 5, "etiqueta": "Categorías", "enlace": "/admin/categorias", "claseIcono": "bi bi-tags" },

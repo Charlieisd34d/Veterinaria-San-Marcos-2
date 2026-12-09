@@ -28,6 +28,7 @@ import { ComprobanteCitaCliente, ComprobantePedidoAdmin, ComprobanteSolicitudAdm
 import PaginaHistorialCitas from "./pages/PaginaHistorialCitas";
 import PaginaMisMascotas from "./pages/PaginaMisMascotas";
 import PaginaHistorialClinico from "./pages/PaginaHistorialClinico";
+import PaginaGestionClinica from "./pages/PaginaGestionClinica";
 import { useRevalidacionSesion } from "./hooks/useRevalidacionSesion";
 import { useSesion, useVencimientoSesion } from "./hooks/useSesion";
 import { ROLES, ROLES_GESTION_CITAS, tieneRol } from "./utils/permisos";
@@ -105,6 +106,7 @@ function App() {
             <Route element={<PersistenciaLocalAdmin />}>
               <Route path="/admin" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminResumen /></RutaProtegida>} />
               <Route path="/admin/solicitudes" element={<RutaProtegida roles={ROLES_GESTION_CITAS}><PaginaAdminSolicitudes /></RutaProtegida>} />
+              <Route path="/admin/historial-clinico" element={<RutaProtegida roles={ROLES_GESTION_CITAS}><PaginaGestionClinica /></RutaProtegida>} />
               <Route path="/admin/pedidos/:id" element={<RutaProtegida roles={rolesAdministracion}><ComprobantePedidoAdmin /></RutaProtegida>} />
               <Route path="/admin/clientes" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminClientes /></RutaProtegida>} />
               <Route path="/admin/historial" element={<RutaProtegida roles={rolesAdministracion}><PaginaAdminHistorial /></RutaProtegida>} />

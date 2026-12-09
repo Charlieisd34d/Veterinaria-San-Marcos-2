@@ -23,6 +23,15 @@
 .sesion-cliente { max-width: 32rem; }
 .barra-lateral-admin { width: 280px; }
 
+.gestion-clinica-paciente { max-height: 28rem; overflow-y: auto; }
+.gestion-clinica-atencion { scroll-margin-top: 1rem; }
+.gestion-clinica-detalle dt { color: #49615d; font-weight: 600; }
+.gestion-clinica-anulado { border-left: 4px solid #6c757d; }
+
+@media (max-width: 767.98px) {
+  .gestion-clinica-paciente { max-height: 15rem; }
+}
+
 .mapa-contacto-contenedor {
   width: 100%;
   max-width: 100%;

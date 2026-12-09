@@ -29,3 +29,75 @@ export async function obtenerAtencionClinica(atencionId, token, signal) {
   );
   return data;
 }
+
+export async function crearAtencionClinica(mascotaId, datos, token, signal) {
+  const { data } = await api.post(
+    `${RUTA_MASCOTAS}/${encodeURIComponent(mascotaId)}/atenciones`,
+    datos,
+    opciones(token, signal),
+  );
+  return data;
+}
+
+export async function actualizarAtencionClinica(atencionId, datos, token, signal) {
+  const { data } = await api.put(
+    `/v1/atenciones/${encodeURIComponent(atencionId)}`,
+    datos,
+    opciones(token, signal),
+  );
+  return data;
+}
+
+export async function agregarMedicamentoClinico(atencionId, datos, token, signal) {
+  const { data } = await api.post(
+    `/v1/atenciones/${encodeURIComponent(atencionId)}/medicamentos`,
+    datos,
+    opciones(token, signal),
+  );
+  return data;
+}
+
+export async function agregarVacunaClinica(atencionId, datos, token, signal) {
+  const { data } = await api.post(
+    `/v1/atenciones/${encodeURIComponent(atencionId)}/vacunas`,
+    datos,
+    opciones(token, signal),
+  );
+  return data;
+}
+
+export async function anularMedicamentoClinico(atencionId, medicamentoId, datos, token, signal) {
+  const { data } = await api.patch(
+    `/v1/atenciones/${encodeURIComponent(atencionId)}/medicamentos/${encodeURIComponent(medicamentoId)}/anular`,
+    datos,
+    opciones(token, signal),
+  );
+  return data;
+}
+
+export async function anularVacunaClinica(atencionId, vacunaId, datos, token, signal) {
+  const { data } = await api.patch(
+    `/v1/atenciones/${encodeURIComponent(atencionId)}/vacunas/${encodeURIComponent(vacunaId)}/anular`,
+    datos,
+    opciones(token, signal),
+  );
+  return data;
+}
+
+export async function corregirMedicamentoClinico(atencionId, medicamentoId, datos, token, signal) {
+  const { data } = await api.post(
+    `/v1/atenciones/${encodeURIComponent(atencionId)}/medicamentos/${encodeURIComponent(medicamentoId)}/correcciones`,
+    datos,
+    opciones(token, signal),
+  );
+  return data;
+}
+
+export async function corregirVacunaClinica(atencionId, vacunaId, datos, token, signal) {
+  const { data } = await api.post(
+    `/v1/atenciones/${encodeURIComponent(atencionId)}/vacunas/${encodeURIComponent(vacunaId)}/correcciones`,
+    datos,
+    opciones(token, signal),
+  );
+  return data;
+}
