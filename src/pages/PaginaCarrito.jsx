@@ -4,6 +4,7 @@ import PlantillaPublica from "../components/templates/PlantillaPublica";
 import CarritoOrganismo from "../components/organisms/CarritoOrganismo";
 import { useCarrito } from "../context/CarritoContext";
 import { registrarCompra } from "../services/compraService";
+import { obtenerClaveCompra, finalizarIntentoCompra } from "../utils/intentoCompra";
 import { obtenerToken } from "../utils/autenticacion";
 
 export function PaginaCarrito() {
@@ -38,7 +39,9 @@ export function PaginaCarrito() {
     setProcesando(true);
 
     try {
-      const compra = await registrarCompra(carrito, medioPago);
+      const clave = obtenerClaveCompra(carrito, medioPago);
+      const compra = await registrarCompra(carrito, medioPago, clave);
+      finalizarIntentoCompra(clave);
       setComprobante(compra);
 
       vaciarCarrito();

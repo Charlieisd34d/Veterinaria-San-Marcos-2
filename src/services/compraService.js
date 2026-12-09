@@ -1,8 +1,8 @@
 import api from "./api";
 import { toCompraRequestDTO } from "../dto/compraDto";
 
-export async function registrarCompra(carrito, medioPago) {
-  const payload = toCompraRequestDTO(carrito, medioPago);
+export async function registrarCompra(carrito, medioPago, claveSolicitud) {
+  const payload = toCompraRequestDTO(carrito, medioPago, claveSolicitud);
   const respuesta = await api.post("/v1/compras", payload);
 
   if (respuesta.status !== 201) {

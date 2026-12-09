@@ -108,7 +108,7 @@ describe("PaginaCarrito", () => {
     montar();
     await confirmarPedido();
 
-    expect(registrarCompra).toHaveBeenCalledWith([producto], "EFECTIVO");
+    expect(registrarCompra).toHaveBeenCalledWith([producto], "EFECTIVO", expect.any(String));
 
     expect(contenedor.textContent)
       .toContain("¡Pedido confirmado!");
@@ -150,7 +150,7 @@ describe("PaginaCarrito", () => {
       selector.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await confirmarPedido();
-    expect(registrarCompra).toHaveBeenCalledWith([producto], "TARJETA_SIMULADA");
+    expect(registrarCompra).toHaveBeenCalledWith([producto], "TARJETA_SIMULADA", expect.any(String));
     expect(contenedor.textContent).toContain("Pedido #42");
     expect(contenedor.textContent).toMatch(/Total oficial:.*7[.,]000/);
     expect(contenedor.textContent).toContain("Estado de pago: SIMULADO");
