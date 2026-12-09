@@ -13,12 +13,9 @@ vi.mock("../services/compraService", () => ({
   registrarCompra: vi.fn()
 }));
 
-vi.mock("../utils/autenticacion", () => ({
+vi.mock("../utils/autenticacion", async (importOriginal) => ({
+  ...await importOriginal(),
   obtenerToken: vi.fn()
-}));
-
-vi.mock("../components/templates/PlantillaPublica", () => ({
-  default: ({ children }) => children
 }));
 
 vi.mock("../utils/imagenProducto", () => ({
@@ -88,7 +85,7 @@ describe("PaginaCarrito", () => {
     montar();
 
     expect(contenedor.textContent).toContain("Metrobay 250mg");
-    expect(contenedor.textContent).toContain("Carrito (2)");
+    expect(contenedor.querySelector('nav a[href="/carrito"]').textContent).toContain("Carrito (2)");
   });
 
   it("impide confirmar un pedido sin iniciar sesion", async () => {
@@ -115,6 +112,8 @@ describe("PaginaCarrito", () => {
 
     expect(contenedor.textContent)
       .toContain("¡Pedido confirmado!");
+
+    expect(contenedor.querySelector('nav a[href="/carrito"]').textContent).toContain("Carrito (0)");
 
     expect(localStorage.getItem("carrito_san_marcos"))
       .toBe("[]");

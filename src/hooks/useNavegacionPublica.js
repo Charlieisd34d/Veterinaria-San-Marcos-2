@@ -16,6 +16,16 @@ export function useNavegacionPublica(navegacion) {
       activo: ubicacion.pathname === enlace.enlace || ubicacion.pathname.startsWith(`${enlace.enlace}/`),
     }));
 
+  if (tieneRol(sesion, [ROLES.CLIENTE])) {
+    enlaces.push({
+      id: "historial-compras",
+      etiqueta: "Mis compras",
+      enlace: "/historial-compras",
+      activo: ubicacion.pathname.startsWith("/historial-compras"),
+      claseIcono: "bi bi-bag-check",
+    });
+  }
+
   if (tieneRol(sesion, [ROLES.RECEPCIONISTA])) {
     enlaces.push({
       id: "solicitudes-recepcion",
@@ -27,6 +37,7 @@ export function useNavegacionPublica(navegacion) {
 
   return {
     navegar,
+    sesionActiva: Boolean(sesion),
     navegacion: { ...navegacion, enlaces },
   };
 }

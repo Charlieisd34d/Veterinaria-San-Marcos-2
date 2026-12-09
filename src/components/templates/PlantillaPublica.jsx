@@ -19,6 +19,7 @@ function PlantillaPublica(props = {}) {
         barraSuperior={barraSuperior}
         navegacion={nav.navegacion}
         totalProductos={totalProductos}
+        sesionActiva={nav.sesionActiva}
         onNavegar={nav.navegar}
       />
 

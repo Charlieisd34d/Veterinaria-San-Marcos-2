@@ -38,7 +38,7 @@ function NavegacionPrincipal(props) {
             className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2"
           >
             <i className="bi bi-person-circle"></i>
-            Iniciar sesión
+            {props.sesionActiva ? "Mi cuenta" : "Iniciar sesión"}
           </Link>
         </div>
       </div>
