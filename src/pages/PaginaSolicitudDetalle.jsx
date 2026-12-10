@@ -6,25 +6,29 @@ import { useDetalleCitaApi } from "../hooks/useCitasApi";
 import { usePedidosLocales } from "../hooks/useSolicitudesAdministrativas";
 import { useSesion } from "../hooks/useSesion";
 import { useTituloPagina } from "../hooks/useTituloPagina";
-import { cambiarEstadoCitaApi, eliminarCitaApi, obtenerCitaApi } from "../services/solicitudesApi";
+import { cambiarEstadoCitaApi, obtenerCitaApi } from "../services/solicitudesApi";
 import { crearCambioCitaDto } from "../dto/solicitudDto";
 import { mensajeErrorCita, operacionesCita, presentarCita } from "../utils/citasApi";
-import { ROLES, tieneRol } from "../utils/permisos";
 import config from "../data/admin/solicitudesConfig.json";
 
 const textos = config.comprobante;
 
-function Comprobante({ solicitud, error, cargando, volver, textosComprobante = textos }) {
+function Comprobante({ solicitud, error, cargando, volver, esCita = false, textosComprobante = textos }) {
   const navigate = useNavigate();
-  useTituloPagina(textosComprobante.titulo);
+  const textosPresentacion = esCita
+    ? { ...textosComprobante, titulo: "Comprobante de solicitud de cita" }
+    : textosComprobante;
+  useTituloPagina(textosPresentacion.titulo);
 
   if (cargando) return <p role="status">Cargando comprobante…</p>;
 
   return (
     <ComprobanteSolicitud
       solicitud={solicitud}
-      textos={error ? { ...textosComprobante, noEncontrada: error } : textosComprobante}
+      esCita={esCita}
+      textos={error ? { ...textosPresentacion, noEncontrada: error } : textosPresentacion}
       onVolver={() => navigate(volver)}
+      onImprimir={() => window.print()}
     />
   );
 }
@@ -38,17 +42,11 @@ export function ComprobanteSolicitudAdmin() {
 
   async function confirmarOperacion({ accion, fechaHora }) {
     try {
-      if (accion === "eliminar") {
-        await eliminarCitaApi(id, sesion.token);
-        navigate("/admin/solicitudes", { replace: true, state: { citaEliminada: true } });
-        return null;
-      }
-
       const actualizada = await cambiarEstadoCitaApi(id, crearCambioCitaDto(accion, fechaHora), sesion.token);
       cita.actualizar(actualizada);
       return presentarCita(actualizada);
     } catch (fallo) {
-      if (fallo.response?.status === 409) {
+      if (fallo.response?.status === 409 || fallo.response?.status === 503 || !fallo.response) {
         try {
           cita.actualizar(await obtenerCitaApi(id, sesion.token));
         } catch {
@@ -66,11 +64,12 @@ export function ComprobanteSolicitudAdmin() {
         error={cita.error}
         cargando={cita.cargando}
         volver="/admin/solicitudes"
+        esCita
       />
       {datos && (
         <GestionCita
           key={id}
-          operaciones={operacionesCita(datos.estado, tieneRol(sesion, [ROLES.ADMIN]))}
+          operaciones={operacionesCita(datos.estado)}
           onConfirmar={confirmarOperacion}
         />
       )}
@@ -82,7 +81,7 @@ export function ComprobantePedidoAdmin() {
   const { id } = useParams();
   const pedido = usePedidosLocales().find((fila) => String(fila.id) === id);
   return (
-    <Comprobante solicitud={pedido} volver="/admin/solicitudes" />
+    <Comprobante solicitud={pedido} volver="/admin/solicitudes" esCita={false} />
   );
 }
 
@@ -96,6 +95,7 @@ export function ComprobanteCitaCliente() {
         error={cita.error}
         cargando={cita.cargando}
         volver="/historial-citas"
+        esCita
         textosComprobante={{ ...textos, volver: "Volver a Mis Citas" }}
       />
     </PlantillaPublica>

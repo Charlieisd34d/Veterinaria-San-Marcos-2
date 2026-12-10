@@ -2,15 +2,17 @@ import { describe, expect, it } from "vitest";
 import { crearCambioCitaDto, crearCitaDto } from "./solicitudDto";
 
 describe("DTO de solicitudes", () => {
-  it("limpia el cuerpo de creación y no envía campos de propietario o estado", () => {
+  it("serializa el contrato nuevo sin campos de propietario o estado", () => {
     expect(crearCitaDto({
-      mascota: " Firulais ",
+      mascotaId: "10",
+      servicioId: "2",
       fechaHora: "2099-11-22T10:30",
       motivo: " Control anual ",
       clienteId: 10,
       estado: "CONFIRMADA",
     })).toEqual({
-      mascota: "Firulais",
+      mascotaId: 10,
+      servicioId: 2,
       fechaHora: "2099-11-22T10:30",
       motivo: "Control anual",
     });

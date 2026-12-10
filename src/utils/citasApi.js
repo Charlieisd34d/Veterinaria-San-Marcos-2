@@ -12,21 +12,38 @@ const operacionesPorEstado = {
   REPROGRAMADA: ["aprobar", "cancelar"],
 };
 
-export function presentarCita({ motivo, ...cita }) {
+const destinoOperacion = {
+  aprobar: "CONFIRMADA",
+  postergar: "REPROGRAMADA",
+  completar: "COMPLETADA",
+  cancelar: "CANCELADA",
+};
+
+export function formatearFechaHoraCita(valor) {
+  if (!valor) return "No registrada";
+  const [fecha, hora = ""] = String(valor).split("T");
+  return `${fecha} ${hora.slice(0, 5)}`.trim();
+}
+
+export function formatearDuracionCita(valor) {
+  return valor == null ? "Duración no registrada" : `${valor} minutos`;
+}
+
+export function presentarCita(cita) {
   return {
     ...cita,
     cliente: cita.clienteNombre,
-    servicio: motivo,
+    servicio: cita.servicio || "Servicio no registrado",
     correo: cita.clienteCorreo,
     fecha: cita.fechaHora?.slice(0, 16).replace("T", " "),
+    fechaFin: cita.fechaHoraFin,
     creadaEn: cita.fechaCreacion,
     estado: nombresEstado[cita.estado] ?? cita.estado,
   };
 }
 
-export function operacionesCita(estado, puedeEliminar) {
-  const operaciones = operacionesPorEstado[estado] ?? [];
-  return puedeEliminar ? [...operaciones, "eliminar"] : operaciones;
+export function operacionesCita(estado) {
+  return operacionesPorEstado[estado] ?? [];
 }
 
 export function mensajeErrorCita(fallo) {

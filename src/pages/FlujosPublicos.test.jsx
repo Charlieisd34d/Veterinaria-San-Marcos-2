@@ -65,9 +65,7 @@ it("permite elegir la cantidad desde el catálogo y reintentar el pedido si la A
 
   fireEvent.click(continuar);
   expect(await screen.findByRole("heading", { name: "¡Pedido confirmado!" })).toBeInTheDocument();
-  await waitFor(() => {
-    expect(JSON.parse(localStorage.getItem("carrito_san_marcos"))).toEqual([]);
-  });
+  await waitFor(() => expect(JSON.parse(localStorage.getItem("carrito_san_marcos"))).toEqual([]));
   expect(intentos).toBe(2);
 }, 15000);
 

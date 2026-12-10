@@ -5,11 +5,6 @@ import { guardarMensajeContacto } from '../services/contactoService';
 
 function PaginaContacto() {
   const textoInsignia = datosContacto.insignia || 'Canales de atención';
-  const ubicacion = datosContacto.infoContacto.find((item) => item.tipo === 'ubicacion');
-  const mapa = {
-    ...ubicacion.mapa,
-    direccion: ubicacion.textoDetalle,
-  };
 
   return (
     <PlantillaPublica>
@@ -23,7 +18,7 @@ function PaginaContacto() {
         titulo={datosContacto.titulo}
         subtitulo={datosContacto.subtitulo}
         infoContacto={datosContacto.infoContacto}
-        mapa={mapa}
+        ubicacion={datosContacto.ubicacion}
         textoBoton={datosContacto.textoBoton}
         onEnviar={guardarMensajeContacto}
       />

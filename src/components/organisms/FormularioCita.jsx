@@ -1,73 +1,28 @@
-import { useState } from 'react';
-import ModalComun from '../molecules/ModalComun';
-import CampoConEtiqueta from '../molecules/CampoConEtiqueta';
-import TextoError from '../atoms/TextoError';
-import Boton from '../atoms/Boton';
-import { validarObligatorio } from '../../utils/validaciones';
+import Boton from "../atoms/Boton";
+import TextoError from "../atoms/TextoError";
+import { formatearPrecio } from "../../utils/formatoPrecio";
 
-export default function FormularioCita({ show, onHide, titulo, campos, textoBoton, varianteBoton, onEnviar }) {
-  const [valores, setValores] = useState({});
-  const [errores, setErrores] = useState({});
-  const [errorEnvio, setErrorEnvio] = useState('');
-  const [enviando, setEnviando] = useState(false);
-
-  function alCambiar(id, texto) {
-    setValores((prev) => ({ ...prev, [id]: texto }));
-    setErrores((prev) => ({ ...prev, [id]: '' }));
-  }
-
-  async function alEnviar(evento) {
-    evento.preventDefault();
-    if (enviando) return;
-
-    const nuevosErrores = {};
-    for (const campo of campos) {
-      const valor = (valores[campo.id] ?? '').trim();
-      const obligatorio = validarObligatorio(valor);
-      if (obligatorio) nuevosErrores[campo.id] = obligatorio;
-      else if (campo.maxLength && valor.length > campo.maxLength) {
-        nuevosErrores[campo.id] = `Escribe como máximo ${campo.maxLength} caracteres.`;
-      } else if (campo.tipo === 'datetime-local' && !(Date.parse(valor) > Date.now())) {
-        nuevosErrores[campo.id] = 'Selecciona una fecha y hora futuras.';
-      }
-    }
-
-    setErrores(nuevosErrores);
-    if (Object.keys(nuevosErrores).length) return;
-
-    setErrorEnvio('');
-    setEnviando(true);
-    try {
-      await onEnviar(valores);
-    } catch (fallo) {
-      setErrorEnvio(fallo.message);
-    } finally {
-      setEnviando(false);
-    }
-  }
+export default function FormularioCita({ mascotas, servicios, mascotaId, servicioId, fecha, minFecha, horario, motivo, errores = {}, disponibilidad, cargandoDisponibilidad, errorDisponibilidad, enviando, onMascota, onServicio, onFecha, onHorario, onMotivo, onReintentarDisponibilidad, onEnviar, onIrMascotas, onIrContacto }) {
+  const mascota = mascotas.find((item) => String(item.id) === String(mascotaId));
+  const servicio = servicios.find((item) => String(item.id) === String(servicioId));
+  const requiereCoordinacion = servicio?.requiereCoordinacion === true;
+  const horarios = disponibilidad?.disponibilidadReal === true && Array.isArray(disponibilidad.horasInicio) ? disponibilidad.horasInicio : [];
 
   return (
-    <ModalComun show={show} onHide={() => !enviando && onHide()} titulo={titulo}>
-      <form onSubmit={alEnviar} noValidate>
-        {errorEnvio && <div className="alert alert-danger" role="alert">{errorEnvio}</div>}
-        {campos.map((campo) => (
-          <div key={campo.id} className="mb-3">
-            <CampoConEtiqueta
-              id={campo.id}
-              etiqueta={campo.etiqueta}
-              tipo={campo.tipo}
-              placeholder={campo.placeholder}
-              value={valores[campo.id] ?? ''}
-              onChange={(evento) => alCambiar(campo.id, evento.target.value)}
-            />
-            {errores[campo.id] && <TextoError texto={errores[campo.id]} />}
-          </div>
-        ))}
-
-        <div className="mt-4 text-center">
-          <Boton tipo="submit" texto={textoBoton} variante={varianteBoton} deshabilitado={enviando} />
-        </div>
-      </form>
-    </ModalComun>
+    <form onSubmit={onEnviar} noValidate>
+      <div className="row g-4">
+        <div className="col-12 col-lg-7"><div className="card p-4 shadow-sm">
+          <div className="mb-3"><label className="form-label" htmlFor="reserva-mascota">Mascota</label><select id="reserva-mascota" className="form-select" value={mascotaId} onChange={(event) => onMascota(event.target.value)} disabled={enviando}><option value="">Selecciona una mascota</option>{mascotas.map((item) => <option key={item.id} value={item.id}>{item.nombre} · {item.especie}{item.sexo ? ` · ${item.sexo}` : ""}</option>)}</select>{mascota?.raza && <div className="form-text">Raza: {mascota.raza}</div>}{errores.mascota && <TextoError texto={errores.mascota} />}</div>
+          <div className="mb-3"><label className="form-label" htmlFor="reserva-servicio">Servicio</label><select id="reserva-servicio" className="form-select" value={servicioId} onChange={(event) => onServicio(event.target.value)} disabled={enviando}><option value="">Selecciona un servicio</option>{servicios.map((item) => <option key={item.id} value={item.id}>{item.nombre} · {formatearPrecio(item.precio)}</option>)}</select>{errores.servicio && <TextoError texto={errores.servicio} />}</div>
+          {servicio && <div className="alert alert-light border" role="status"><strong>{servicio.nombre}</strong><div>{servicio.observaciones || "Servicio veterinario especializado."}</div><div className="small text-muted mt-1">Especies: {(servicio.especies || []).join(", ")} · Duración: {servicio.duracionMinutos} minutos</div></div>}
+          {errores.compatibilidad && <div className="alert alert-warning" role="alert">{errores.compatibilidad}</div>}
+          {requiereCoordinacion && <div className="alert alert-warning" role="alert">Este servicio requiere coordinación previa con recepción. No se puede reservar directamente.<div className="mt-2"><button type="button" className="btn btn-outline-warning" onClick={onIrContacto}>Contactar recepción</button></div></div>}
+          {!requiereCoordinacion && <><div className="mb-3"><label className="form-label" htmlFor="reserva-fecha">Fecha</label><input id="reserva-fecha" className="form-control" type="date" min={minFecha} value={fecha} onChange={(event) => onFecha(event.target.value)} disabled={enviando || !servicioId} />{errores.fecha && <TextoError texto={errores.fecha} />}</div><fieldset className="mb-3"><legend className="form-label fs-6">Horario disponible</legend>{cargandoDisponibilidad && <p role="status">Consultando horarios disponibles…</p>}{errorDisponibilidad && <div className="alert alert-danger" role="alert"><p>{errorDisponibilidad}</p><button type="button" className="btn btn-outline-danger" onClick={onReintentarDisponibilidad}>Reintentar</button></div>}{!cargandoDisponibilidad && !errorDisponibilidad && disponibilidad && disponibilidad.disponibilidadReal !== true && <p className="alert alert-warning">No se pudo verificar la disponibilidad real.</p>}{!cargandoDisponibilidad && !errorDisponibilidad && disponibilidad?.disponibilidadReal === true && !horarios.length && <p className="alert alert-info">No hay horarios disponibles para esta fecha.</p>}{horarios.length > 0 && <div className="d-flex flex-wrap gap-2" aria-label="Horarios disponibles">{horarios.map((hora) => <button key={hora} type="button" className={`btn ${horario === hora ? "btn-success" : "btn-outline-success"}`} aria-pressed={horario === hora} onClick={() => onHorario(hora)} disabled={enviando}>{hora}</button>)}</div>}{errores.horario && <TextoError texto={errores.horario} />}</fieldset></>}
+          <div className="mb-3"><label className="form-label" htmlFor="reserva-motivo">Motivo</label><textarea id="reserva-motivo" className="form-control" maxLength="500" rows="4" value={motivo} onChange={(event) => onMotivo(event.target.value)} disabled={enviando} />{errores.motivo && <TextoError texto={errores.motivo} />}</div>
+          <div className="d-flex justify-content-end"><Boton tipo="submit" texto={enviando ? "Registrando…" : "Confirmar solicitud"} variante="success" deshabilitado={enviando || requiereCoordinacion} /></div>
+        </div></div>
+        <div className="col-12 col-lg-5"><div className="card p-4 shadow-sm"><h2 className="h5">Resumen de reserva</h2><dl className="row mb-0"><dt className="col-5">Mascota</dt><dd className="col-7">{mascota?.nombre || "—"}</dd><dt className="col-5">Servicio</dt><dd className="col-7">{servicio?.nombre || "—"}</dd><dt className="col-5">Fecha</dt><dd className="col-7">{fecha || "—"}</dd><dt className="col-5">Hora</dt><dd className="col-7">{horario || "—"}</dd><dt className="col-5">Duración</dt><dd className="col-7">{servicio ? `${servicio.duracionMinutos} minutos` : "—"}</dd><dt className="col-5">Precio estimado</dt><dd className="col-7">{servicio ? formatearPrecio(servicio.precio) : "—"}</dd></dl><p className="small text-muted mt-3 mb-0">La solicitud se registrará inicialmente como pendiente de confirmación.</p></div>{!mascotas.length && <div className="alert alert-info mt-3">Registra una mascota antes de reservar. <button type="button" className="btn btn-link p-0 align-baseline" onClick={onIrMascotas}>Ir a Mis mascotas</button></div>}</div>
+      </div>
+    </form>
   );
 }

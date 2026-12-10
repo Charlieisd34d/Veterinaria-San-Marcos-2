@@ -2,10 +2,10 @@ import { useState } from 'react';
 import TituloPrincipal from '../atoms/TituloPrincipal';
 import Parrafo from '../atoms/Parrafo';
 import CampoConEtiqueta from '../molecules/CampoConEtiqueta';
-import MapaInteractivo from '../molecules/MapaInteractivo';
 import TextoError from '../atoms/TextoError';
 import Boton from '../atoms/Boton';
 import AlertaCerrable from '../molecules/AlertaCerrable';
+import MapaContacto from './MapaContacto';
 import { validarObligatorio, validarCorreo } from '../../utils/validaciones';
 
 export default function SeccionContacto(props) {
@@ -77,12 +77,13 @@ export default function SeccionContacto(props) {
           <div className="d-flex flex-column gap-3 mt-4">
             {Array.isArray(props.infoContacto) &&
               props.infoContacto.map(function (item, index) {
+                const textoDetalle = item.usarDireccion ? props.ubicacion?.direccion : item.textoDetalle;
                 return (
                   <div key={item.tituloSeccion || index} className="d-flex flex-column">
                     <span className="fw-bold text-dark d-flex align-items-center gap-2 mb-1">
                       <i className={item.iconoClase}></i> {item.tituloSeccion}
                     </span>
-                    <span className="text-muted ms-4">{item.textoDetalle}</span>
+                    <span className="text-muted ms-4">{textoDetalle}</span>
                   </div>
                 );
               })}
@@ -175,8 +176,7 @@ export default function SeccionContacto(props) {
           </div>
         </div>
       </div>
-
-      <MapaInteractivo {...props.mapa} />
+      <MapaContacto ubicacion={props.ubicacion} />
     </div>
   );
 }

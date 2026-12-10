@@ -1,4 +1,6 @@
 import { Link } from "react-router-dom";
+import { formatearDuracionCita, formatearFechaHoraCita } from "../../utils/citasApi";
+import { formatearPrecio } from "../../utils/formatoPrecio";
 
 function TarjetaCita({ cita }) {
 
@@ -34,7 +36,10 @@ function TarjetaCita({ cita }) {
         <hr />
 
         <p className="mb-1">
-          <strong>Motivo:</strong> {cita.servicio || 'No especificado'}
+          <strong>Servicio:</strong> {cita.servicio || 'Servicio no registrado'}
+        </p>
+        <p className="mb-1">
+          <strong>Motivo:</strong> {cita.motivo || 'No especificado'}
         </p>
 
         <p className="mb-1">
@@ -43,6 +48,18 @@ function TarjetaCita({ cita }) {
 
         <p className="mb-1">
           <strong>Fecha:</strong> {cita.fecha || 'No especificada'}
+        </p>
+
+        <p className="mb-1">
+          <strong>Término:</strong> {formatearFechaHoraCita(cita.fechaFin)}
+        </p>
+
+        <p className="mb-1">
+          <strong>Duración:</strong> {formatearDuracionCita(cita.duracionReservadaMinutos)}
+        </p>
+
+        <p className="mb-1">
+          <strong>Precio histórico:</strong> {cita.precioHistorico == null ? 'Precio no registrado' : formatearPrecio(cita.precioHistorico)}
         </p>
 
         <p className="text-muted small mt-3 mb-0">

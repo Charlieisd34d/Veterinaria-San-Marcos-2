@@ -6,9 +6,9 @@
 Aplicación web para la gestión de servicios, productos, solicitudes y administración de una veterinaria.
 
 ### Equipo
-- David Miranda - dav.mirandac@duocuc.cl
-- Angela Anhuaman - an.anhuaman@duocuc.cl
-- Almendra Gonzales - alm.gonzales@duocuc.cl
+- David Miranda
+- Angela Anhuaman
+- Almendra Gonzales
 
 ### Descripción del proyecto
 El sistema consiste en una SPA (Single Page Application) desarrollada en React para gestionar la experiencia de cliente y administración de una veterinaria. La plataforma permite consultar servicios, ver productos, agregar elementos al carrito, autenticarse como administrador y gestionar la información interna del negocio mediante la API de usuarios, catálogo, citas y compras. Las fichas de clientes, los pedidos anteriores y el carrito conservan persistencia local.
@@ -56,7 +56,7 @@ npm install
 
 ### Ejecución
 
-Inicia primero el backend Spring Boot de la rama [main](https://github.com/DavidMiranda816/Caso-DSY1104-Fullstack-Veterinaria-San-Marco-Backend/tree/main).
+Para el entorno local EFT, sigue la sección [Ejecución local](#ejecución-local). Para reproducir la configuración de despliegue documentada por el equipo, inicia primero el backend Spring Boot de la rama [main](https://github.com/DavidMiranda816/Caso-DSY1104-Fullstack-Veterinaria-San-Marco-Backend/tree/main).
 El frontend usa una instancia de Axios con `VITE_API_URL` como URL base, siguiendo el [ejemplo de clase](https://github.com/ProfeMike-sudo/dsy1104-productos-react-axios#ejecutar-en-ubuntu-ec2).
 
 En la raíz del frontend, crea `.env.local` si aún no existe. Define la dirección de Spring Boot que puedas alcanzar desde tu navegador, con `/api` al final:
@@ -121,7 +121,7 @@ La URL base de Axios termina en `/api`; los servicios usan rutas `/v1`. Autentic
 
 El frontend consulta y gestiona las citas en `/api/v1/solicitudes` y muestra los conflictos de cambio de estado (`409`). Las compras nuevas se registran en `/api/v1/compras`; el reporte administrativo consulta `/api/v1/reportes` y permite filtrar citas y compras por fecha. El inventario reportado siempre corresponde al estado actual, y los montos de compras son declarados por el cliente, no verificados.
 
-El backend todavía no ofrece endpoints para fichas clínicas, fichas de clientes ni para listar el detalle de compras. Esos módulos y los pedidos históricos previos siguen usando almacenamiento local; el reporte del backend incluye las compras registradas por `/api/v1/compras`. Los mensajes del formulario de contacto también se conservan localmente.
+El historial clínico de mascotas se consulta en la API. Las fichas locales de clientes y los pedidos históricos previos siguen usando almacenamiento local; el reporte del backend incluye las compras registradas por `/api/v1/compras`. Los mensajes del formulario de contacto también se conservan localmente.
 
 ### Persistencia en el navegador
 
@@ -129,7 +129,7 @@ El backend todavía no ofrece endpoints para fichas clínicas, fichas de cliente
 | --- | --- | --- |
 | `admin_autenticado` | JWT y perfil mínimo de sesión | Mantiene la sesión del navegador; las rutas protegidas revalidan el usuario con `/api/v1/auth/me`. |
 | `carrito_san_marcos` | Carrito pendiente | Estado temporal del usuario antes de confirmar la compra en el backend. |
-| `clientes` | Fichas locales de clientes | Se conserva temporalmente: el backend no tiene endpoints de fichas de clientes o clínicas. |
+| `clientes` | Fichas locales de clientes | Se conserva temporalmente: el backend no tiene endpoints para las fichas locales de clientes. |
 | `solicitudes` | Pedidos históricos locales | Se conserva temporalmente: el backend acepta compras nuevas, pero no ofrece listado ni detalle de compras. Las citas nuevas sí se consultan desde `/api/v1/solicitudes`. |
 | `mensajes_contacto_veterinaria` | Mensajes del formulario de contacto | Se conserva temporalmente porque el backend no tiene un endpoint de contacto. |
 
@@ -228,10 +228,10 @@ El sistema de Veterinaria San Marcos se integra con tecnologías de software que
 #### 2. Arquitectura de intercambio de datos
 - Axios conecta autenticación, administración de usuarios, catálogo, citas, compras y reportes con la API Spring Boot en rutas `/api/v1`.
 - Los DTO preparan los cuerpos de las solicitudes en `src/dto`. Las páginas administran estado y errores y pasan los datos a los componentes por props.
-- Las fichas locales de clientes, pedidos históricos previos, mensajes de contacto y el carrito usan persistencia local. El backend aún no tiene endpoints de fichas clínicas.
+- Las fichas locales de clientes, pedidos históricos previos, mensajes de contacto y el carrito usan persistencia local. Las mascotas y su historial clínico se consultan desde la API.
 
 #### 3. Seguridad y acceso
-- El frontend conserva el JWT de la sesión administrativa y envía la cabecera `Authorization: Bearer` en las operaciones protegidas.
+- El frontend conserva el JWT de la sesión y envía la cabecera `Authorization: Bearer` en las operaciones protegidas.
 - Spring Security verifica el JWT y el rol `ADMIN` en las rutas de administración de usuarios.
 
 ---
@@ -243,3 +243,45 @@ El sistema de Veterinaria San Marcos se integra con tecnologías de software que
 ## 9. Material complementario
 
 - Documentación adicional del proyecto: https://drive.google.com/drive/folders/1oSNjotZyatbSU6T7p3fspve0Uem-BSEX?usp=drive_link
+
+## 10. Funcionalidades EFT y validación local
+
+### Ejecución local
+
+Con el backend EFT ejecutándose en `127.0.0.1:8080` y CORS habilitado para `http://127.0.0.1:5173`, crea `.env.local` si aún no existe. Este archivo está ignorado por Git.
+
+```dotenv
+VITE_API_URL=http://localhost:8080/api
+```
+
+Desde la raíz del frontend y con las dependencias instaladas:
+
+```powershell
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+Abre `http://127.0.0.1:5173`. El valor de `VITE_API_URL` termina en `/api`; los servicios usan el cliente Axios existente y agregan rutas `/v1`. Reinicia Vite después de cambiar la variable. Prueba el catálogo con `GET http://localhost:8080/api/v1/servicios`. La API documenta los contratos en `http://localhost:8080/swagger-ui/index.html` y `/v3/api-docs`. El README del backend describe el arranque local, las variables y las migraciones V9–V14 que requieren citas y clínica.
+
+### Flujos y permisos
+
+| Quién | Pantallas | Funcionalidad |
+| --- | --- | --- |
+| Público | `/contacto`, `/blog`, `/servicios` | Formulario con validación y confirmación local; mapa Leaflet con marcador, desplazamiento y zoom, teselas OpenStreetMap y enlace de Google Maps. Lista y detalle de blogs. Catálogo de 31 servicios de la API con búsqueda, filtros, precio y duración. Los 5 que requieren coordinación llevan a Contacto. |
+| CLIENTE | `/mis-mascotas`, `/reservar-cita`, `/historial-citas` y `/historial-citas/:id` | Alta, edición y desactivación lógica de mascotas propias. Reserva con mascota, servicio y disponibilidad real. El servidor revalida el horario al guardar; un horario ocupado devuelve `409`. Historial y comprobantes propios, incluidas las citas canceladas. El servicio elegido se conserva si el cliente llega a la reserva desde el catálogo e inicia sesión. |
+| CLIENTE | `/mis-mascotas/:id/historial` y `/avisos-vacunacion` | Consulta de atenciones, diagnósticos, tratamientos, próximos controles, medicamentos, vacunas y avisos propios. Se distinguen registros vigentes y anulados. |
+| RECEPCIONISTA y ADMIN | `/admin/solicitudes`, `/admin/solicitudes/:id`, `/admin/historial-clinico` y `/admin/avisos-vacunacion` | Consulta de solicitudes y confirmación, reprogramación, finalización o cancelación según el estado. Atención clínica con o sin cita, registro de diagnóstico y tratamiento, alta, corrección y anulación lógica de medicamentos y vacunas. Consulta de avisos del personal. |
+
+`ADMIN` gestiona usuarios; `RECEPCIONISTA` no accede a esa administración. El cliente consulta solo sus registros y carece de permisos de escritura clínica. La interfaz revalida la sesión y el backend verifica cada operación y la propiedad del registro.
+
+### Pruebas y límites
+
+Para ejecutar las regresiones de inicio de sesión y gestión clínica:
+
+```powershell
+npm.cmd test -- src/pages/PaginaInicioSesion.test.jsx src/pages/PaginaGestionClinica.test.jsx
+npm.cmd run build
+```
+
+Se aprobaron 14 pruebas de esos dos archivos y la compilación de Vite. El E2E local usó tres roles sintéticos, API real y navegador en anchos de 360, 768 y 1280 px. Cubrió contacto, blogs, catálogo, mascotas, agenda, comprobantes, clínica, avisos y permisos. La comprobación externa posterior verificó teselas OpenStreetMap y apertura del enlace de indicaciones en Google Maps.
+
+El formulario de contacto guarda los mensajes en `localStorage` del navegador y no envía correos. Las teselas y las indicaciones dependen de servicios públicos externos. La dirección del mapa es una referencia académica. El informe E2E se limita a las funcionalidades descritas y probadas en esta sección.

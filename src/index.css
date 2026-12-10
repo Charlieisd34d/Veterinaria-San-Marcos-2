@@ -23,6 +23,40 @@
 .sesion-cliente { max-width: 32rem; }
 .barra-lateral-admin { width: 280px; }
 
+.admin-clinica-layout > .flex-grow-1 { min-width: 0; }
+.admin-clinica-layout > .barra-lateral-admin { flex-shrink: 0; }
+
+@media (max-width: 767.98px) {
+  .admin-clinica-layout { flex-direction: column; }
+  .admin-clinica-layout > .barra-lateral-admin { width: 100%; }
+  .admin-clinica-layout > .barra-lateral-admin .nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-clinica-layout > .barra-lateral-admin .nav .btn { overflow-wrap: anywhere; }
+}
+
+.gestion-clinica-paciente { max-height: 28rem; overflow-y: auto; }
+.gestion-clinica-atencion { scroll-margin-top: 1rem; }
+.gestion-clinica-detalle dt { color: #49615d; font-weight: 600; }
+.gestion-clinica-anulado { border-left: 4px solid #6c757d; }
+
+@media (max-width: 767.98px) {
+  .gestion-clinica-paciente { max-height: 15rem; }
+}
+
+.mapa-contacto-contenedor {
+  width: 100%;
+  max-width: 100%;
+  min-height: 280px;
+}
+
+.mapa-contacto {
+  height: clamp(260px, 45vw, 420px);
+  min-height: 260px;
+  width: 100%;
+}
+
 .icono-admin {
   width: 42px;
   height: 42px;
@@ -33,18 +67,14 @@
   height: 36px;
 }
 
-.mapa-contacto {
-  height: 22rem;
-}
-
-.mapa-contacto iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-@media (max-width: 575.98px) {
-  .mapa-contacto {
-    height: 18rem;
+@media print {
+  body * { visibility: hidden !important; }
+  .comprobante-cita-print,
+  .comprobante-cita-print * { visibility: visible !important; }
+  .comprobante-cita-print {
+    position: absolute;
+    inset: 0;
+    width: 100%;
   }
+  .comprobante-cita-no-imprimir { display: none !important; }
 }

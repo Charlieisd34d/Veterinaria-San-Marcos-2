@@ -5,9 +5,10 @@ const estadoPorAccion = {
   cancelar: "CANCELADA",
 };
 
-export function crearCitaDto({ mascota, fechaHora, motivo }) {
+export function crearCitaDto({ mascotaId, servicioId, fechaHora, motivo }) {
   return {
-    mascota: mascota?.trim(),
+    mascotaId: Number(mascotaId),
+    servicioId: Number(servicioId),
     fechaHora,
     motivo: motivo?.trim(),
   };

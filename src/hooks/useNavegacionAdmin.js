@@ -8,7 +8,7 @@ export function useNavegacionAdmin(admin) {
 
   const sesion = useSesion();
   const enlaces = admin.enlaces
-    .filter(({ enlace }) => tieneRol(sesion, enlace === "/admin/solicitudes" ? ROLES_GESTION_CITAS : [ROLES.ADMIN]))
+    .filter(({ enlace }) => tieneRol(sesion, ["/admin/solicitudes", "/admin/historial-clinico"].includes(enlace) ? ROLES_GESTION_CITAS : [ROLES.ADMIN]))
     .map((enlace) => ({
       ...enlace,
       activo: ubicacion.pathname === enlace.enlace

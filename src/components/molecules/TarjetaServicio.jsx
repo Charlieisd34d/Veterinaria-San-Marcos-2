@@ -23,8 +23,24 @@ function TarjetaServicio(props) {
         <p className="text-muted small mb-2">{props.subtitulo}</p>
       )}
       <p className="text-muted flex-grow-1">{props.descripcion}</p>
+      {props.detalles?.length > 0 && (
+        <ul className="list-unstyled small text-muted mb-3">
+          {props.detalles.map((detalle) => (
+            <li key={detalle.etiqueta} className="mb-1">
+              <strong>{detalle.etiqueta}:</strong> {detalle.valor}
+            </li>
+          ))}
+        </ul>
+      )}
       {props.precio && (
         <p className="fw-bold text-dark mb-2">{props.precio}</p>
+      )}
+      {props.onDetalle && (
+        <Boton
+          texto="Ver detalle"
+          variante="outline-success"
+          onClick={props.onDetalle}
+        />
       )}
       {manejarClick && (
         <Boton

@@ -12,6 +12,7 @@ let productos;
 let reporte;
 let peticiones;
 let restaurarApi;
+let falloCancelacion;
 
 function crearReporte() {
   return {
@@ -60,9 +61,18 @@ beforeEach(() => {
   productos = [];
   reporte = crearReporte();
   peticiones = [];
+  falloCancelacion = null;
   restaurarApi = simularApi((config) => {
     const sesion = obtenerSesion();
+    if (config.url === "/v1/servicios") return [{
+      id: 1, codigo: "CONS-GEN", nombre: "Consulta general", categoria: "Consulta",
+      especies: ["Perro", "Gato"], duracionMinutos: 30, precio: 25000,
+      observaciones: "Evaluación integral", activo: true,
+    }];
+    if (config.url === "/v1/servicios/1") return { id: 1, codigo: "CONS-GEN", nombre: "Consulta general", categoria: "Consulta", especies: ["Perro", "Gato"], duracionMinutos: 30, precio: 25000, observaciones: "Evaluacion integral", activo: true };
     expect(config.headers.get("Authorization")).toBe(`Bearer ${sesion.token}`);
+    if (config.url === "/v1/mascotas") return [{ id: 10, propietarioId: sesion.usuario.id, nombre: "Firulais", especie: "PERRO", sexo: "MACHO", activo: true }];
+    if (config.url === "/v1/servicios/1/disponibilidad") return { servicioId: 1, fecha: config.params.fecha, zonaHoraria: "America/Santiago", duracionMinutos: 30, requiereCoordinacion: false, disponible: true, disponibilidadReal: true, horasInicio: ["10:30"] };
     if (config.url === "/v1/productos") return productos;
     if (config.url === "/v1/productos/criticos") return productos.filter(({ stock }) => stock <= 15);
     if (config.url === "/v1/usuarios") {
@@ -80,7 +90,7 @@ beforeEach(() => {
       if (!propias) throw falloApi(config, 403, "Sin permiso");
       const nueva = {
         id: 15, tipo: "CITA", clienteId, clienteNombre, clienteCorreo,
-        fechaCreacion: "2026-11-26T10:00:00", ...datos, estado: "PENDIENTE",
+        fechaCreacion: "2026-11-26T10:00:00", ...datos, mascota: "Firulais", servicio: "Consulta general", estado: "PENDIENTE",
       };
       citas.push(nueva);
       return nueva;
@@ -96,6 +106,7 @@ beforeEach(() => {
       return null;
     }
     if (propias) throw falloApi(config, 403, "Sin permiso");
+    if (datos.estado === "CANCELADA" && falloCancelacion) throw falloCancelacion;
     if (datos.estado === "COMPLETADA" && cita.estado !== "CONFIRMADA") {
       throw falloApi(config, 409, `No se puede cambiar una cita de ${cita.estado} a COMPLETADA`);
     }
@@ -129,22 +140,22 @@ async function elegirOperacion(nombre, fecha) {
 it("registra una cita con la API y el cliente solo puede consultar su propio folio", async () => {
   iniciarSesion(101);
   abrir("/servicios");
-  fireEvent.click(screen.getAllByRole("button", { name: "Reservar servicio" })[0]);
-  const dialogo = within(screen.getByRole("dialog"));
-  fireEvent.change(dialogo.getByLabelText("Nombre de la Mascota"), { target: { value: "Firulais" } });
-  fireEvent.change(dialogo.getByLabelText("Motivo de la cita"), { target: { value: "Control anual" } });
-  fireEvent.change(dialogo.getByLabelText("Fecha y hora deseadas"), { target: { value: fechaHora } });
-  fireEvent.click(dialogo.getByRole("button", { name: "Agendar Cita" }));
+  fireEvent.click((await screen.findAllByRole("button", { name: "Reservar servicio" }))[0]);
+  expect(await screen.findByRole("heading", { name: "Reservar cita veterinaria" })).toBeInTheDocument();
+  fireEvent.change(await screen.findByLabelText("Mascota"), { target: { value: "10" } });
+  fireEvent.change(screen.getByLabelText("Motivo"), { target: { value: "Control anual" } });
+  fireEvent.click(await screen.findByRole("button", { name: "10:30" }));
+  fireEvent.submit(screen.getByRole("button", { name: "Confirmar solicitud" }).closest("form"));
 
-  const enlace = await screen.findByRole("link", { name: "Ver comprobante" });
+  expect(await screen.findByRole("heading", { name: "Solicitud registrada correctamente" })).toBeInTheDocument();
   expect(peticiones[0]).toEqual({
     metodo: "post", ruta: rutaCitas,
-    datos: { mascota: "Firulais", fechaHora, motivo: "Consulta general: Control anual" },
+    datos: { mascotaId: 10, servicioId: 1, fechaHora: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T10:30:00$/), motivo: "Control anual" },
   });
-  fireEvent.click(enlace);
+  fireEvent.click(screen.getByRole("button", { name: "Ver detalle" }));
   expect(await screen.findByText("Solicitud N° 15")).toBeInTheDocument();
   expect(screen.getByText("cuenta-101@ejemplo.cl")).toBeInTheDocument();
-  expect(screen.getByText("2099-11-22 10:30")).toBeInTheDocument();
+  expect(screen.getByText(/10:30/)).toBeInTheDocument();
 
   abrir("/historial-citas");
   fireEvent.click(await screen.findByRole("link", { name: "Ver comprobante" }));
@@ -152,7 +163,7 @@ it("registra una cita con la API y el cliente solo puede consultar su propio fol
 
   iniciarSesion(102);
   abrir("/historial-citas/15");
-  expect(await screen.findByText("No existe una solicitud con ese número.")).toBeInTheDocument();
+  expect(await screen.findByText(/No existe una solicitud/)).toBeInTheDocument();
   expect(screen.queryByText("Firulais")).not.toBeInTheDocument();
 
   abrir("/historial-citas");
@@ -162,7 +173,7 @@ it("registra una cita con la API y el cliente solo puede consultar su propio fol
   abrir("/admin/solicitudes");
   const fila = (await screen.findByText("15")).closest("tr");
   expect(within(fila).getByText("Cuenta 101")).toBeInTheDocument();
-  expect(within(fila).getByText("Consulta general: Control anual")).toBeInTheDocument();
+  expect(within(fila).getByText("Consulta general")).toBeInTheDocument();
   fireEvent.click(within(fila).getByRole("button", { name: "Ver comprobante" }));
   expect(await screen.findByText("Solicitud N° 15")).toBeInTheDocument();
   expect(screen.getByText("Firulais")).toBeInTheDocument();
@@ -200,7 +211,7 @@ it("permite a Recepcionista abrir, confirmar, reprogramar, completar y cancelar 
   citas[0] = { ...citas[0], estado: "PENDIENTE" };
   abrir("/admin/solicitudes/15");
   await elegirOperacion("Cancelar cita");
-  await screen.findByText("Cita actualizada. Estado: Cancelada.");
+  await screen.findByText("La cita fue cancelada correctamente. Su historial y comprobante se mantienen disponibles.");
 
   abrir("/admin/usuarios");
   expect(await screen.findByRole("heading", { name: "Acceso denegado" })).toBeInTheDocument();
@@ -220,20 +231,92 @@ it("muestra el 409 y refresca el folio si otro operador cambió la cita", async 
   expect(peticiones.filter(({ metodo }) => metodo === "get")).toHaveLength(2);
 });
 
-it("permite eliminar a ADMIN y distingue un folio inexistente", async () => {
+it("permite cancelar a ADMIN mediante PATCH y conserva el folio", async () => {
   iniciarSesion(201, "ADMIN");
   agregarCita();
   abrir("/admin/solicitudes/15");
-  await elegirOperacion("Eliminar cita");
-  expect(await screen.findByText("Cita eliminada.")).toBeInTheDocument();
-  expect(citas).toHaveLength(0);
+  await elegirOperacion("Cancelar cita");
+  expect(await screen.findByText("La cita fue cancelada correctamente. Su historial y comprobante se mantienen disponibles.")).toBeInTheDocument();
+  expect(peticiones).toContainEqual({ metodo: "patch", ruta: `${rutaCitas}/15/estado`, datos: { estado: "CANCELADA" } });
+  expect(peticiones.some(({ metodo }) => metodo === "delete")).toBe(false);
+  expect(citas).toHaveLength(1);
 
   abrir("/admin/solicitudes/15");
-  expect(await screen.findByText("No existe una solicitud con ese número.")).toBeInTheDocument();
-
+  expect(await screen.findByText("Cancelada", { exact: true })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Cancelar cita" })).not.toBeInTheDocument();
   iniciarSesion(101);
   abrir("/historial-citas/15");
-  expect(await screen.findByText("No existe una solicitud con ese número.")).toBeInTheDocument();
+  expect(await screen.findByText("Cancelada", { exact: true })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Imprimir comprobante" })).toBeInTheDocument();
+});
+
+it.each(["COMPLETADA", "CANCELADA"])("no muestra cancelación para el estado terminal %s", async (estado) => {
+  iniciarSesion(201, "RECEPCIONISTA");
+  agregarCita(estado);
+  abrir("/admin/solicitudes/15");
+  await screen.findByText(estado === "COMPLETADA" ? "Completada" : "Cancelada", { exact: true });
+  expect(screen.queryByRole("button", { name: "Cancelar cita" })).not.toBeInTheDocument();
+});
+
+it("permite volver de la confirmación de cancelación sin hacer HTTP", async () => {
+  iniciarSesion(201, "RECEPCIONISTA");
+  agregarCita();
+  abrir("/admin/solicitudes/15");
+  fireEvent.click(await screen.findByRole("button", { name: "Cancelar cita" }));
+  const dialogo = within(screen.getByRole("dialog"));
+  expect(dialogo.getByText(/horario reservado/)).toBeInTheDocument();
+  fireEvent.click(dialogo.getByRole("button", { name: "Volver" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(peticiones.some(({ metodo }) => metodo === "patch" || metodo === "delete")).toBe(false);
+});
+
+it("no muestra éxito ni cambia el estado ante un 409 al cancelar", async () => {
+  iniciarSesion(201, "RECEPCIONISTA");
+  agregarCita("CONFIRMADA");
+  falloCancelacion = falloApi({ url: `${rutaCitas}/15/estado` }, 409, "La cita ya fue modificada");
+  abrir("/admin/solicitudes/15");
+  await elegirOperacion("Cancelar cita");
+  expect(await screen.findByRole("alert")).toHaveTextContent("La cita ya fue modificada");
+  expect(screen.queryByText(/La cita fue cancelada correctamente/)).not.toBeInTheDocument();
+  expect(citas[0].estado).toBe("CONFIRMADA");
+});
+
+it("evita el doble envío al confirmar una cancelación", async () => {
+  iniciarSesion(201, "RECEPCIONISTA");
+  agregarCita("CONFIRMADA");
+  abrir("/admin/solicitudes/15");
+  fireEvent.click(await screen.findByRole("button", { name: "Cancelar cita" }));
+  const confirmar = within(screen.getByRole("dialog")).getByRole("button", { name: "Confirmar cambio" });
+  fireEvent.click(confirmar);
+  fireEvent.click(confirmar);
+  await screen.findByText("La cita fue cancelada correctamente. Su historial y comprobante se mantienen disponibles.");
+  expect(peticiones.filter(({ metodo, datos }) => metodo === "patch" && datos?.estado === "CANCELADA")).toHaveLength(1);
+});
+
+it("consulta el estado después de un 503 sin repetir la cancelación", async () => {
+  iniciarSesion(201, "RECEPCIONISTA");
+  agregarCita("CONFIRMADA");
+  falloCancelacion = falloApi({ url: `${rutaCitas}/15/estado` }, 503, "Servicio temporalmente indisponible");
+  abrir("/admin/solicitudes/15");
+  await elegirOperacion("Cancelar cita");
+  citas[0] = { ...citas[0], estado: "CANCELADA" };
+  fireEvent.click(await screen.findByRole("button", { name: "Volver" }));
+  await waitFor(() => expect(screen.getByText("Cancelada", { exact: true })).toBeInTheDocument());
+  expect(screen.queryByText(/La cita fue cancelada correctamente/)).not.toBeInTheDocument();
+  falloCancelacion = null;
+  expect(peticiones.filter(({ metodo, datos }) => metodo === "patch" && datos?.estado === "CANCELADA")).toHaveLength(1);
+  expect(peticiones.filter(({ metodo }) => metodo === "get")).toHaveLength(2);
+});
+
+it("consulta el estado ante error de red sin actualizarlo optimistamente", async () => {
+  iniciarSesion(201, "RECEPCIONISTA");
+  agregarCita("CONFIRMADA");
+  falloCancelacion = new Error("Network Error");
+  abrir("/admin/solicitudes/15");
+  await elegirOperacion("Cancelar cita");
+  expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo realizar la operación");
+  expect(screen.getByText("Confirmada", { exact: true })).toBeInTheDocument();
+  expect(citas[0].estado).toBe("CONFIRMADA");
 });
 
 it("rechaza a CLIENTE en el panel y redirige al visitante sin sesión", async () => {

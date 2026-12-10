@@ -20,7 +20,8 @@ describe("API de solicitudes", () => {
 
   it("adapta los datos de cita al contrato antes de enviarlos", async () => {
     await crearCitaApi({
-      mascota: " Firulais ",
+      mascotaId: "10",
+      servicioId: "2",
       fechaHora: "2099-11-22T10:30",
       motivo: " Control anual ",
       clienteId: 101,
@@ -29,7 +30,8 @@ describe("API de solicitudes", () => {
 
     expect(peticion.url).toBe("/v1/solicitudes");
     expect(JSON.parse(peticion.data)).toEqual({
-      mascota: "Firulais",
+      mascotaId: 10,
+      servicioId: 2,
       fechaHora: "2099-11-22T10:30",
       motivo: "Control anual",
     });

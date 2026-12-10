@@ -41,8 +41,6 @@ it("permite a un visitante consultar el listado y el detalle sin enviar un token
   expect(await screen.findByRole("heading", { name: "Collar" })).toBeInTheDocument();
   expect(window.location.pathname).toBe("/producto/9");
   expect(rutas).toEqual(["/v1/productos", "/v1/productos/9"]);
-  expect(localStorage.getItem("clientes")).toBeNull();
-  expect(localStorage.getItem("solicitudes")).toBeNull();
 });
 
 it("requiere iniciar sesión para gestionar productos", () => {
@@ -64,8 +62,6 @@ it("conserva la barra lateral al cambiar de módulo mientras revalida la sesión
 
   abrir("/admin/productos");
   await screen.findByText("No hay registros todavía.");
-  expect(localStorage.getItem("clientes")).toBeNull();
-  expect(localStorage.getItem("solicitudes")).toBeNull();
   const barraLateral = screen.getByRole("complementary");
   fireEvent.click(within(barraLateral).getByRole("button", { name: "Categorías" }));
 

@@ -7,7 +7,6 @@ const etiquetas = {
   postergar: "Postergar cita",
   completar: "Marcar completada",
   cancelar: "Cancelar cita",
-  eliminar: "Eliminar cita",
 };
 
 function GestionCita({ operaciones, onConfirmar }) {
@@ -36,7 +35,9 @@ function GestionCita({ operaciones, onConfirmar }) {
     try {
       const actualizada = await onConfirmar({ accion, fechaHora });
       if (!actualizada) return;
-      setMensaje(`Cita actualizada. Estado: ${actualizada.estado}.`);
+      setMensaje(accion === "cancelar"
+        ? "La cita fue cancelada correctamente. Su historial y comprobante se mantienen disponibles."
+        : `Cita actualizada. Estado: ${actualizada.estado}.`);
       setAccion("");
     } catch (fallo) {
       setError(fallo.message);
@@ -53,7 +54,7 @@ function GestionCita({ operaciones, onConfirmar }) {
           <Boton
             key={operacion}
             texto={etiquetas[operacion]}
-            variante={operacion === "eliminar" ? "outline-danger" : "outline-primary"}
+            variante={operacion === "cancelar" ? "outline-danger" : "outline-primary"}
             onClick={() => abrir(operacion)}
             deshabilitado={guardando}
           />
@@ -61,7 +62,7 @@ function GestionCita({ operaciones, onConfirmar }) {
       </div>
       <ModalComun show={Boolean(accion)} onHide={() => !guardando && setAccion("")} titulo={etiquetas[accion]}>
         <form onSubmit={guardar}>
-          {accion === "eliminar" && <p>La cita se quitará del panel y del historial del cliente.</p>}
+          {accion === "cancelar" && <p>¿Estás seguro de que deseas cancelar esta cita? El horario reservado quedará liberado, pero la solicitud y su comprobante permanecerán disponibles en el historial del cliente.</p>}
           {accion === "postergar" && (
             <div className="mb-3">
               <label className="form-label" htmlFor="nueva-fecha-cita">Nueva fecha y hora</label>
@@ -78,7 +79,7 @@ function GestionCita({ operaciones, onConfirmar }) {
           {error && <p className="alert alert-danger" role="alert">{error}</p>}
           <div className="d-flex justify-content-end gap-2">
             <Boton texto="Volver" deshabilitado={guardando} variante="outline-secondary" onClick={() => setAccion("")} />
-            <Boton texto="Confirmar cambio" deshabilitado={guardando} tipo="submit" variante={accion === "eliminar" ? "danger" : "primary"} />
+            <Boton texto="Confirmar cambio" deshabilitado={guardando} tipo="submit" variante={accion === "cancelar" ? "danger" : "primary"} />
           </div>
         </form>
       </ModalComun>
