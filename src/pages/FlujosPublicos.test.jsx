@@ -1,6 +1,6 @@
 import { falloApi, simularApi } from "../test/simularApi";
 import { crearTokenPrueba } from "../test/tokenPrueba";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "../App";
 import articulos from "../data/blog.json";
@@ -65,7 +65,9 @@ it("permite elegir la cantidad desde el catálogo y reintentar el pedido si la A
 
   fireEvent.click(continuar);
   expect(await screen.findByRole("heading", { name: "¡Pedido confirmado!" })).toBeInTheDocument();
-  expect(JSON.parse(localStorage.getItem("carrito_san_marcos"))).toEqual([]);
+  await waitFor(() => {
+    expect(JSON.parse(localStorage.getItem("carrito_san_marcos"))).toEqual([]);
+  });
   expect(intentos).toBe(2);
 }, 15000);
 
