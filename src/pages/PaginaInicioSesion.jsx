@@ -23,7 +23,9 @@ function PaginaInicioSesion() {
   const volverAlCatalogo = regresar === "/productos" || (typeof regresar === "string" && regresar.startsWith("/producto/"));
   const volverAHistorial = typeof regresar === "string"
     && (regresar === "/historial-citas" || regresar.startsWith("/historial-citas/"));
-  if (sesion && (volverAlCatalogo || (volverAHistorial && tieneRol(sesion, [ROLES.CLIENTE])))) {
+  const volverAReserva = typeof regresar === "string"
+    && (regresar === "/reservar-cita" || regresar.startsWith("/reservar-cita?"));
+  if (sesion && (volverAlCatalogo || ((volverAHistorial || volverAReserva) && tieneRol(sesion, [ROLES.CLIENTE])))) {
     return <Navigate to={regresar} replace />;
   }
   if (tieneRol(sesion, [ROLES.ADMIN])) return <Navigate to="/admin" replace />;

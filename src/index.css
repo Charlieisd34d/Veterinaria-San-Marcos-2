@@ -23,6 +23,19 @@
 .sesion-cliente { max-width: 32rem; }
 .barra-lateral-admin { width: 280px; }
 
+.admin-clinica-layout > .flex-grow-1 { min-width: 0; }
+.admin-clinica-layout > .barra-lateral-admin { flex-shrink: 0; }
+
+@media (max-width: 767.98px) {
+  .admin-clinica-layout { flex-direction: column; }
+  .admin-clinica-layout > .barra-lateral-admin { width: 100%; }
+  .admin-clinica-layout > .barra-lateral-admin .nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-clinica-layout > .barra-lateral-admin .nav .btn { overflow-wrap: anywhere; }
+}
+
 .gestion-clinica-paciente { max-height: 28rem; overflow-y: auto; }
 .gestion-clinica-atencion { scroll-margin-top: 1rem; }
 .gestion-clinica-detalle dt { color: #49615d; font-weight: 600; }

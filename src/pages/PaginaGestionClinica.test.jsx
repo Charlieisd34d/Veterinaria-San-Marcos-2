@@ -132,6 +132,35 @@ describe("PaginaGestionClinica", () => {
     resolverEscritura(atencion);
   });
 
+  it.each([
+    { tipo: "medicamento", dosis: "12 mg", corregir: mocks.corregirMedicamentoClinico },
+    { tipo: "vacuna", dosis: "2 ml", corregir: mocks.corregirVacunaClinica },
+  ])("conserva la dosis de $tipo al indicar el motivo y confirmar", async ({ tipo, dosis, corregir }) => {
+    const linea = { id: 31, atencionId: 7, nombreHistorico: "Registro sintético", dosis: "1 ml", vigente: true, version: 0 };
+    const medicamento = tipo === "medicamento";
+    preparar("ADMIN", [activa], [], [{ ...atencion, medicamentos: medicamento ? [linea] : [] }]);
+    if (!medicamento) {
+      mocks.listarVacunasMascota.mockResolvedValue([{ ...linea, fechaAdministracion: "2026-12-01" }]);
+    }
+    corregir.mockResolvedValue(linea);
+
+    fireEvent.click(await screen.findByRole("option", { name: /Firulais/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Administrar" }));
+    const registro = within((await screen.findByText(linea.nombreHistorico)).closest("li"));
+    fireEvent.click(registro.getByRole("button", { name: "Corregir" }));
+    const campoDosis = registro.getByLabelText("Dosis");
+    fireEvent.change(campoDosis, { target: { value: dosis } });
+    fireEvent.change(registro.getByLabelText("Motivo de corrección *"), { target: { value: "Ajuste de dosis" } });
+    fireEvent.click(registro.getByRole("checkbox"));
+    expect(campoDosis).toHaveValue(dosis);
+
+    fireEvent.click(registro.getByRole("button", { name: "Confirmar corrección" }));
+    await waitFor(() => expect(corregir).toHaveBeenCalledWith(
+      7, 31, expect.objectContaining({ version: 0, motivoAnulacion: "Ajuste de dosis", reemplazo: expect.objectContaining({ dosis }) }),
+      expect.any(String),
+    ));
+  });
+
   it("informa conflicto 409 y solo recarga mediante acción explícita", async () => {
     preparar("ADMIN", [activa], [], [atencion]);
     mocks.actualizarAtencionClinica.mockRejectedValue({ response: { status: 409, data: { mensaje: "Versión desactualizada" } } });

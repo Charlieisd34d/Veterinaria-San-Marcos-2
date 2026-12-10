@@ -36,9 +36,10 @@ import { ROLES, ROLES_GESTION_CITAS, tieneRol } from "./utils/permisos";
 
 function RutaProtegida({ children, roles }) {
   const sesion = useSesion();
-  const { pathname, key } = useLocation();
+  const { pathname, search, key } = useLocation();
   const { respuesta, reintentar } = useRevalidacionSesion(sesion?.token, key);
-  if (!sesion) return <Navigate to="/iniciar-sesion" state={{ regresar: pathname }} replace />;
+  const regresar = pathname === "/reservar-cita" ? pathname + search : pathname;
+  if (!sesion) return <Navigate to="/iniciar-sesion" state={{ regresar }} replace />;
   if (!respuesta) return <p className="container py-5" role="status">Verificando sesión…</p>;
   if (respuesta.error) {
     return (

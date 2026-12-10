@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { listarMascotas } from "../services/mascotaService";
 import { listarCitasApi } from "../services/solicitudesApi";
@@ -143,18 +143,18 @@ function FormularioAtencion({ inicial, solicitudes, version, onSubmit, enviando,
 
 function FormularioMedicamento({ inicial = vacioMedicamento, onSubmit, enviando, boton = "Agregar medicamento" }) {
   const [datos, setDatos] = useState(inicial);
-  useEffect(() => setDatos(inicial), [inicial]);
+  const prefijo = useId();
   const cambiar = (campo) => (valor) => setDatos((actual) => ({ ...actual, [campo]: valor }));
   return (
     <form onSubmit={(event) => { event.preventDefault(); onSubmit({ ...datos, nombreHistorico: datos.nombreHistorico.trim() }); }}>
       <div className="row">
-        <div className="col-md-6"><Campo label="Nombre histórico" name="nombreHistorico" value={datos.nombreHistorico} onChange={cambiar("nombreHistorico")} required maxLength={200} /></div>
-        <div className="col-md-6"><Campo label="Principio activo" name="principioActivo" value={datos.principioActivo} onChange={cambiar("principioActivo")} maxLength={200} /></div>
-        <div className="col-md-4"><Campo label="Dosis" name="dosis" value={datos.dosis} onChange={cambiar("dosis")} maxLength={100} /></div>
-        <div className="col-md-4"><Campo label="Frecuencia" name="frecuencia" value={datos.frecuencia} onChange={cambiar("frecuencia")} maxLength={100} /></div>
-        <div className="col-md-4"><Campo label="Vía" name="viaAdministracion" value={datos.viaAdministracion} onChange={cambiar("viaAdministracion")} maxLength={100} /></div>
-        <div className="col-md-6"><Campo label="Duración" name="duracion" value={datos.duracion} onChange={cambiar("duracion")} maxLength={100} /></div>
-        <div className="col-md-6"><Area label="Indicaciones" name="indicaciones" value={datos.indicaciones} onChange={cambiar("indicaciones")} maxLength={4000} /></div>
+        <div className="col-md-6"><Campo idPrefijo={prefijo} label="Nombre histórico" name="nombreHistorico" value={datos.nombreHistorico} onChange={cambiar("nombreHistorico")} required maxLength={200} /></div>
+        <div className="col-md-6"><Campo idPrefijo={prefijo} label="Principio activo" name="principioActivo" value={datos.principioActivo} onChange={cambiar("principioActivo")} maxLength={200} /></div>
+        <div className="col-md-4"><Campo idPrefijo={prefijo} label="Dosis" name="dosis" value={datos.dosis} onChange={cambiar("dosis")} maxLength={100} /></div>
+        <div className="col-md-4"><Campo idPrefijo={prefijo} label="Frecuencia" name="frecuencia" value={datos.frecuencia} onChange={cambiar("frecuencia")} maxLength={100} /></div>
+        <div className="col-md-4"><Campo idPrefijo={prefijo} label="Vía" name="viaAdministracion" value={datos.viaAdministracion} onChange={cambiar("viaAdministracion")} maxLength={100} /></div>
+        <div className="col-md-6"><Campo idPrefijo={prefijo} label="Duración" name="duracion" value={datos.duracion} onChange={cambiar("duracion")} maxLength={100} /></div>
+        <div className="col-md-6"><Area idPrefijo={prefijo} label="Indicaciones" name="indicaciones" value={datos.indicaciones} onChange={cambiar("indicaciones")} maxLength={4000} /></div>
       </div>
       <button className="btn btn-outline-success" type="submit" disabled={enviando}>{enviando ? "Guardando..." : boton}</button>
     </form>
@@ -163,19 +163,19 @@ function FormularioMedicamento({ inicial = vacioMedicamento, onSubmit, enviando,
 
 function FormularioVacuna({ inicial = vacioVacuna, onSubmit, enviando, boton = "Agregar vacuna" }) {
   const [datos, setDatos] = useState(inicial);
-  useEffect(() => setDatos(inicial), [inicial]);
+  const prefijo = useId();
   const cambiar = (campo) => (valor) => setDatos((actual) => ({ ...actual, [campo]: valor }));
   return (
     <form onSubmit={(event) => { event.preventDefault(); onSubmit({ ...datos, nombreHistorico: datos.nombreHistorico.trim() }); }}>
       <div className="row">
-        <div className="col-md-6"><Campo label="Nombre histórico" name="nombreHistorico" value={datos.nombreHistorico} onChange={cambiar("nombreHistorico")} required maxLength={200} /></div>
-        <div className="col-md-6"><Campo label="Código histórico" name="codigoHistorico" value={datos.codigoHistorico} onChange={cambiar("codigoHistorico")} maxLength={100} /></div>
-        <div className="col-md-4"><Campo label="Fecha de administración" name="fechaAdministracion" type="date" value={datos.fechaAdministracion} onChange={cambiar("fechaAdministracion")} required /></div>
-        <div className="col-md-4"><Campo label="Próxima dosis" name="proximaDosis" type="date" value={datos.proximaDosis} onChange={cambiar("proximaDosis")} /></div>
-        <div className="col-md-4"><Campo label="Vencimiento del producto" name="vencimientoProducto" type="date" value={datos.vencimientoProducto} onChange={cambiar("vencimientoProducto")} /></div>
-        <div className="col-md-6"><Campo label="Lote" name="lote" value={datos.lote} onChange={cambiar("lote")} maxLength={100} /></div>
-        <div className="col-md-6"><Campo label="Dosis" name="dosis" value={datos.dosis} onChange={cambiar("dosis")} maxLength={100} /></div>
-        <div className="col-12"><Area label="Observaciones" name="observaciones" value={datos.observaciones} onChange={cambiar("observaciones")} maxLength={4000} /></div>
+        <div className="col-md-6"><Campo idPrefijo={prefijo} label="Nombre histórico" name="nombreHistorico" value={datos.nombreHistorico} onChange={cambiar("nombreHistorico")} required maxLength={200} /></div>
+        <div className="col-md-6"><Campo idPrefijo={prefijo} label="Código histórico" name="codigoHistorico" value={datos.codigoHistorico} onChange={cambiar("codigoHistorico")} maxLength={100} /></div>
+        <div className="col-md-4"><Campo idPrefijo={prefijo} label="Fecha de administración" name="fechaAdministracion" type="date" value={datos.fechaAdministracion} onChange={cambiar("fechaAdministracion")} required /></div>
+        <div className="col-md-4"><Campo idPrefijo={prefijo} label="Próxima dosis" name="proximaDosis" type="date" value={datos.proximaDosis} onChange={cambiar("proximaDosis")} /></div>
+        <div className="col-md-4"><Campo idPrefijo={prefijo} label="Vencimiento del producto" name="vencimientoProducto" type="date" value={datos.vencimientoProducto} onChange={cambiar("vencimientoProducto")} /></div>
+        <div className="col-md-6"><Campo idPrefijo={prefijo} label="Lote" name="lote" value={datos.lote} onChange={cambiar("lote")} maxLength={100} /></div>
+        <div className="col-md-6"><Campo idPrefijo={prefijo} label="Dosis" name="dosis" value={datos.dosis} onChange={cambiar("dosis")} maxLength={100} /></div>
+        <div className="col-12"><Area idPrefijo={prefijo} label="Observaciones" name="observaciones" value={datos.observaciones} onChange={cambiar("observaciones")} maxLength={4000} /></div>
       </div>
       <button className="btn btn-outline-success" type="submit" disabled={enviando}>{enviando ? "Guardando..." : boton}</button>
     </form>
