@@ -133,3 +133,55 @@ it("conserva los campos de contacto al fallar y confirma solo tras guardar", () 
     expect.objectContaining({ correo: datos.Correo, mensaje: datos.Mensaje }),
   ]);
 });
+
+it("actualiza el contador del carrito sin recargar la pagina", async () => {
+  const producto = {
+    id: 3,
+    nombre: "Metrobay 250mg",
+    categoria: "Antibióticos",
+    precio: 3900,
+    imagen: "me003.jpg",
+    stock: 20,
+  };
+
+  restaurarApi = simularApi(({ url }) => {
+    if (url === "/v1/productos") return [producto];
+    if (url === "/v1/productos/3") return producto;
+  });
+
+  await act(async () => abrir("/producto/3"));
+
+  const boton = await screen.findByRole("button", {
+    name: "Añadir al carrito",
+  });
+
+  expect(
+    screen.getByRole("link", { name: "Carrito (0)" })
+  ).toBeInTheDocument();
+
+  fireEvent.click(boton);
+
+  expect(
+    screen.getByRole("link", { name: "Carrito (1)" })
+  ).toBeInTheDocument();
+
+  fireEvent.click(boton);
+
+  expect(
+    screen.getByRole("link", { name: "Carrito (2)" })
+  ).toBeInTheDocument();
+
+  fireEvent.click(
+    screen.getByRole("link", { name: "Carrito (2)" })
+  );
+
+  expect(
+    screen.getByRole("heading", { name: "Carrito (2)" })
+  ).toBeInTheDocument();
+
+  expect(
+    JSON.parse(localStorage.getItem("carrito_san_marcos"))
+  ).toEqual([
+    expect.objectContaining({ id: 3, cantidad: 2 }),
+  ]);
+});
