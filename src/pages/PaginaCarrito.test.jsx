@@ -5,17 +5,28 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CarritoProvider } from "../context/CarritoContext";
-import { registrarCompra } from "../services/compraService";
-import { obtenerToken } from "../utils/autenticacion";
+import {
+  registrarCompra,
+  crearCompraMercadoPago,
+  consultarPagoMercadoPago,
+  cancelarPagoMercadoPago,
+  obtenerCompra
+} from "../services/compraService";
+import { obtenerToken, obtenerSesion } from "../utils/autenticacion";
 import PaginaCarrito from "./PaginaCarrito";
 
 vi.mock("../services/compraService", () => ({
-  registrarCompra: vi.fn()
+  registrarCompra: vi.fn(),
+  crearCompraMercadoPago: vi.fn(),
+  consultarPagoMercadoPago: vi.fn(),
+  cancelarPagoMercadoPago: vi.fn(),
+  obtenerCompra: vi.fn()
 }));
 
 vi.mock("../utils/autenticacion", async (importOriginal) => ({
   ...await importOriginal(),
-  obtenerToken: vi.fn()
+  obtenerToken: vi.fn(),
+  obtenerSesion: vi.fn()
 }));
 
 vi.mock("../utils/imagenProducto", () => ({
@@ -209,5 +220,199 @@ describe("PaginaCarrito", () => {
 
     expect(contenedor.textContent)
       .toContain("¡Pedido confirmado!");
+  });
+});
+
+
+describe("Mercado Pago", () => {
+  let root;
+  let contenedor;
+
+  function montar() {
+    act(() => {
+      root.render(
+        <MemoryRouter>
+          <CarritoProvider>
+            <PaginaCarrito />
+          </CarritoProvider>
+        </MemoryRouter>
+      );
+    });
+  }
+
+  function contador() {
+    return contenedor.querySelector(
+      'nav a[href="/carrito"]'
+    ).textContent;
+  }
+
+  async function pulsar(texto) {
+    const boton = [...contenedor.querySelectorAll("button")]
+      .find(item => item.textContent.trim() === texto);
+
+    expect(boton).toBeDefined();
+
+    await act(async () => {
+      boton.click();
+    });
+  }
+
+  async function iniciarPago() {
+    montar();
+
+    const selector = contenedor.querySelector("#medioPago");
+
+    act(() => {
+      selector.value = "MERCADO_PAGO";
+      selector.dispatchEvent(
+        new Event("change", { bubbles: true })
+      );
+    });
+
+    await pulsar("Pagar con Mercado Pago");
+  }
+
+  beforeEach(() => {
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    vi.resetAllMocks();
+    vi.stubEnv("VITE_MERCADO_PAGO_ENABLED", "true");
+
+    localStorage.clear();
+    sessionStorage.clear();
+
+    localStorage.setItem(
+      "carrito_san_marcos",
+      JSON.stringify([producto])
+    );
+
+    obtenerToken.mockReturnValue("jwt-de-prueba");
+    obtenerSesion.mockReturnValue({
+      token: "jwt-de-prueba",
+      usuario: { id: 1, rol: "CLIENTE" }
+    });
+
+    crearCompraMercadoPago.mockResolvedValue({
+      compraId: 42,
+      ordenId: "ORD-TEST",
+      estado: "CREADA",
+      checkoutUrl: "https://www.mercadopago.cl/checkout/test"
+    });
+
+    obtenerCompra.mockResolvedValue({
+      id: 42,
+      total: 7800,
+      estadoPago: "PAGADO"
+    });
+
+    contenedor = document.createElement("div");
+    document.body.appendChild(contenedor);
+    root = createRoot(contenedor);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    contenedor.remove();
+    localStorage.clear();
+    sessionStorage.clear();
+    vi.unstubAllEnvs();
+  });
+
+  it("crea el pago sin vaciar el carrito", async () => {
+    await iniciarPago();
+
+    expect(crearCompraMercadoPago)
+      .toHaveBeenCalledWith([producto], expect.any(String));
+
+    expect(registrarCompra).not.toHaveBeenCalled();
+    expect(contenedor.textContent).toContain("Pago pendiente");
+    expect(contador()).toContain("Carrito (2)");
+
+    expect(contenedor.querySelector(
+      'a[href="https://www.mercadopago.cl/checkout/test"]'
+    )).not.toBeNull();
+  });
+
+  it("conserva el carrito mientras el pago sigue pendiente", async () => {
+    await iniciarPago();
+
+    consultarPagoMercadoPago.mockResolvedValue({
+      compraId: 42,
+      estado: "CREADA",
+      estadoPago: "PENDIENTE"
+    });
+
+    await pulsar("Verificar estado del pago");
+
+    expect(contador()).toContain("Carrito (2)");
+    expect(contenedor.textContent).toContain("Pago pendiente");
+  });
+
+  it("confirma el pago y actualiza el contador", async () => {
+    await iniciarPago();
+
+    consultarPagoMercadoPago.mockResolvedValue({
+      compraId: 42,
+      estado: "PAGADA",
+      estadoPago: "PAGADO"
+    });
+
+    await pulsar("Verificar estado del pago");
+
+    expect(contador()).toContain("Carrito (0)");
+    expect(contenedor.textContent).toContain("Pedido #42");
+    expect(contenedor.textContent).toContain("PAGADO");
+    expect(contenedor.textContent).toMatch(/Total oficial:.*7[.,]800/);
+  });
+
+  it("conserva los productos si se cancela el pago", async () => {
+    await iniciarPago();
+
+    cancelarPagoMercadoPago.mockResolvedValue({
+      compraId: 42,
+      estado: "CANCELADA",
+      estadoPago: "CANCELADO"
+    });
+
+    await pulsar("Cancelar pago");
+
+    expect(contador()).toContain("Carrito (2)");
+    expect(contenedor.querySelector("#medioPago")).not.toBeNull();
+    expect(localStorage.getItem(
+      "veterinaria_mercado_pago_1"
+    )).toBeNull();
+  });
+
+  it("recupera un pago pendiente al volver al carrito", async () => {
+    await iniciarPago();
+
+    act(() => root.unmount());
+    root = createRoot(contenedor);
+    montar();
+
+    expect(contenedor.textContent).toContain("Pago pendiente");
+    expect(contador()).toContain("Carrito (2)");
+    expect(crearCompraMercadoPago).toHaveBeenCalledTimes(1);
+  });
+
+  it("mantiene la confirmacion si falla la consulta del total", async () => {
+    await iniciarPago();
+
+    obtenerCompra.mockRejectedValue(
+      new Error("Error de conexion")
+    );
+
+    consultarPagoMercadoPago.mockResolvedValue({
+      compraId: 42,
+      estado: "PAGADA",
+      estadoPago: "PAGADO"
+    });
+
+    await pulsar("Verificar estado del pago");
+
+    expect(contador()).toContain("Carrito (0)");
+    expect(contenedor.textContent).toContain("Pedido #42");
+    expect(contenedor.textContent).toContain(
+      "Consulta el total oficial en Mis compras."
+    );
   });
 });

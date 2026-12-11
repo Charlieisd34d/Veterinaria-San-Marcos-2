@@ -1,5 +1,7 @@
+import Boton from "../atoms/Boton";
 import { Link } from "react-router-dom";
 import SelectorMedioPago from "../molecules/SelectorMedioPago";
+import PagoMercadoPagoPendiente from "../molecules/PagoMercadoPagoPendiente";
 import { obtenerImagenProducto } from "../../utils/imagenProducto";
 import { formatearPrecio } from "../../utils/formatoPrecio";
 
@@ -7,6 +9,21 @@ export function CarritoOrganismo(props) {
   const cantidadTotal = Array.isArray(props.carrito)
     ? props.carrito.reduce((acc, item) => acc + (Number(item.cantidad) || 0), 0)
     : props.totalProductos ?? 0;
+
+  if (props.pagoPendiente) {
+    return (
+      <PagoMercadoPagoPendiente
+        pago={props.pagoPendiente}
+        checkoutUrl={props.checkoutUrl}
+        procesando={props.procesando}
+        error={props.error}
+        onConsultar={props.onConsultarPago}
+        onCancelar={props.onCancelarPago}
+        onReintentar={props.onReintentarPago}
+        onIrTienda={props.onIrTienda}
+      />
+    );
+  }
 
   if (props.compraExitosa) {
     return (
@@ -17,10 +34,18 @@ export function CarritoOrganismo(props) {
               <i className="bi bi-check-circle-fill text-success display-1 mb-3"></i>
               <h3 className="fw-bold mb-2">¡Pedido confirmado!</h3>
               <p className="text-secondary mb-4">
-                Tu pedido ha sido registrado correctamente. El carrito se ha vaciado.
+                Tu pedido ha sido registrado correctamente.
+                {cantidadTotal === 0
+                  ? " El carrito se ha vaciado."
+                  : " Los productos restantes siguen en tu carrito."}
               </p>
               <Link className="btn btn-outline-success mb-3" to="/historial-compras">Mis compras</Link>
-              {props.comprobante && <div className="mb-3"><p>Pedido #{props.comprobante.id}</p><p>Total oficial: {formatearPrecio(props.comprobante.total)}</p><p>Estado de pago: {props.comprobante.estadoPago}</p></div>}
+              {props.comprobante && <div className="mb-3"><p>Pedido #{props.comprobante.id}</p>{props.comprobante.total != null &&
+                  Number.isFinite(Number(props.comprobante.total)) ? (
+                    <p>Total oficial: {formatearPrecio(props.comprobante.total)}</p>
+                  ) : (
+                    <p>Consulta el total oficial en Mis compras.</p>
+                  )}<p>Estado de pago: {props.comprobante.estadoPago}</p></div>}
               <button
                 type="button"
                 onClick={props.onIrTienda}
@@ -193,23 +218,32 @@ export function CarritoOrganismo(props) {
                 {formatearPrecio ? formatearPrecio(props.totalPrecio) : `$${props.totalPrecio}`}
               </span>
             </div>
-            <SelectorMedioPago valor={props.medioPago} onChange={props.onCambiarMedioPago} disabled={props.procesando} />
-            <button
-              type="button"
+            <SelectorMedioPago
+              valor={props.medioPago}
+              onChange={props.onCambiarMedioPago}
               disabled={props.procesando}
+              mercadoPagoDisponible={props.mercadoPagoDisponible}
+            />
+
+            <Boton
+              variante="success"
+              className="rounded-pill btn-lg w-100 mb-2"
+              deshabilitado={props.procesando}
               onClick={props.onContinuarPago}
-              className="btn btn-success rounded-pill btn-lg w-100 mb-2"
-            >
-              {props.procesando ? "Procesando pedido..." : "Confirmar pedido"}
-            </button>
-            <button
-              type="button"
-              disabled={props.procesando}
+              texto={props.procesando
+                ? "Procesando pedido..."
+                : props.medioPago === "MERCADO_PAGO"
+                  ? "Pagar con Mercado Pago"
+                  : "Confirmar pedido"}
+            />
+
+            <Boton
+              variante="outline-secondary"
+              className="rounded-pill btn-sm w-100"
+              deshabilitado={props.procesando}
               onClick={props.onIrTienda}
-              className="btn btn-outline-secondary rounded-pill btn-sm w-100"
-            >
-              Seguir comprando
-            </button>
+              texto="Seguir comprando"
+            />
           </div>
         </div>
       </div>
