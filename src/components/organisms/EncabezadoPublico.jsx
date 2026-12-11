@@ -20,6 +20,7 @@ function EncabezadoPublico(props) {
         enlaceCarrito={carrito.enlace}
         activoCarrito={carrito.activo}
         claseIconoCarrito={carrito.claseIcono}
+        sesionActiva={props.sesionActiva}
         onNavegar={props.onNavegar}
       />
     </>

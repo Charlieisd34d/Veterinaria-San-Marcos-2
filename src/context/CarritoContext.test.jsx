@@ -154,4 +154,138 @@ describe("CarritoContext", () => {
     expect(contexto.totalProductos).toBe(3);
     expect(contexto.totalPrecio).toBe(11700);
   });
+
+  it("descuenta solamente los productos pagados", () => {
+    montar();
+
+    act(() => contexto.agregarAlCarrito(producto, 3));
+    act(() => contexto.agregarAlCarrito(segundoProducto, 2));
+
+    act(() => contexto.descontarProductosComprados([
+      { productoId: producto.id, cantidad: 2 }
+    ]));
+
+    expect(contexto.totalProductos).toBe(3);
+    expect(contexto.totalPrecio).toBe(7900);
+    expect(contexto.carrito[0].cantidad).toBe(1);
+    expect(contexto.carrito[1].cantidad).toBe(2);
+  });
+
+  it("elimina los productos completamente pagados", () => {
+    montar();
+
+    act(() => contexto.agregarAlCarrito(producto, 2));
+
+    act(() => contexto.descontarProductosComprados([
+      { productoId: producto.id, cantidad: 2 }
+    ]));
+
+    expect(contexto.carrito).toEqual([]);
+    expect(contexto.totalProductos).toBe(0);
+    expect(contexto.totalPrecio).toBe(0);
+  });
+
+  it("no genera cantidades negativas", () => {
+    montar();
+
+    act(() => contexto.agregarAlCarrito(producto, 1));
+
+    act(() => contexto.descontarProductosComprados([
+      { productoId: producto.id, cantidad: 5 }
+    ]));
+
+    expect(contexto.totalProductos).toBe(0);
+    expect(contexto.carrito).toEqual([]);
+  });
+
+  it("ignora cantidades invalidas", () => {
+    montar();
+
+    act(() => contexto.agregarAlCarrito(producto, 3));
+
+    act(() => contexto.descontarProductosComprados([
+      { productoId: producto.id, cantidad: -1 },
+      { productoId: producto.id, cantidad: 0 },
+      { productoId: producto.id, cantidad: 1.5 }
+    ]));
+
+    expect(contexto.totalProductos).toBe(3);
+  });
+
+  it("persiste el carrito despues del descuento", () => {
+    montar();
+
+    act(() => contexto.agregarAlCarrito(producto, 3));
+
+    act(() => contexto.descontarProductosComprados([
+      { productoId: producto.id, cantidad: 1 }
+    ]));
+
+    expect(JSON.parse(
+      localStorage.getItem("carrito_san_marcos")
+    )).toEqual([
+      { ...producto, cantidad: 2 }
+    ]);
+  });
+
+  it("no descuenta dos veces la misma compra", () => {
+    montar();
+
+    act(() => contexto.agregarAlCarrito(producto, 5));
+
+    const detalles = [
+      { productoId: producto.id, cantidad: 2 }
+    ];
+
+    act(() => {
+      contexto.descontarProductosComprados(detalles, "1:42");
+      contexto.descontarProductosComprados(detalles, "1:42");
+    });
+
+    expect(contexto.totalProductos).toBe(3);
+  });
+
+  it("recuerda los pagos aplicados despues de remontar", () => {
+    montar();
+
+    act(() => contexto.agregarAlCarrito(producto, 5));
+
+    const detalles = [
+      { productoId: producto.id, cantidad: 2 }
+    ];
+
+    act(() => contexto.descontarProductosComprados(
+      detalles, "1:42"
+    ));
+
+    act(() => root.unmount());
+    root = createRoot(contenedor);
+    montar();
+
+    act(() => contexto.descontarProductosComprados(
+      detalles, "1:42"
+    ));
+
+    expect(contexto.totalProductos).toBe(3);
+  });
+
+  it("permite aplicar dos compras diferentes", () => {
+    montar();
+
+    act(() => contexto.agregarAlCarrito(producto, 5));
+
+    const detalles = [
+      { productoId: producto.id, cantidad: 2 }
+    ];
+
+    act(() => contexto.descontarProductosComprados(
+      detalles, "1:42"
+    ));
+
+    act(() => contexto.descontarProductosComprados(
+      detalles, "1:43"
+    ));
+
+    expect(contexto.totalProductos).toBe(1);
+  });
 });

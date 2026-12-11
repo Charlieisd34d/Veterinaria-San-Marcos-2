@@ -1,10 +1,8 @@
-import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import PlantillaPublica from "../components/templates/PlantillaPublica";
 import CarritoOrganismo from "../components/organisms/CarritoOrganismo";
 import { useCarrito } from "../context/CarritoContext";
-import { registrarCompra } from "../services/compraService";
-import { obtenerToken } from "../utils/autenticacion";
+import { useCompra } from "../hooks/useCompra";
 
 export function PaginaCarrito() {
   const {
@@ -12,63 +10,32 @@ export function PaginaCarrito() {
     actualizarCantidad,
     eliminarDelCarrito,
     vaciarCarrito,
+    descontarProductosComprados,
     totalProductos,
     totalPrecio
   } = useCarrito();
 
-  const [compraExitosa, setCompraExitosa] = useState(false);
-  const [procesando, setProcesando] = useState(false);
-  const [error, setError] = useState("");
-  const solicitudEnCurso = useRef(false);
+  const {
+    medioPago,
+    setMedioPago,
+    comprobante,
+    compraExitosa,
+    procesando,
+    error,
+    mercadoPagoDisponible,
+    pagoPendiente,
+    checkoutUrl,
+    manejarConsultarPago,
+    manejarCancelarPago,
+    manejarReintentarPago,
+    manejarContinuarPago
+  } = useCompra({
+    carrito,
+    vaciarCarrito,
+    descontarProductosComprados
+  });
+
   const navigate = useNavigate();
-
-  const manejarContinuarPago = async () => {
-    if (carrito.length === 0 || solicitudEnCurso.current) return;
-
-    setError("");
-
-    if (!obtenerToken()) {
-      setError("Debes iniciar sesión para confirmar tu pedido.");
-      return;
-    }
-
-    solicitudEnCurso.current = true;
-    setProcesando(true);
-
-    try {
-      await registrarCompra(carrito);
-
-      vaciarCarrito();
-      setCompraExitosa(true);
-
-    } catch (err) {
-      const estado = err?.response?.status;
-
-      if (estado === 401) {
-        setError("Tu sesión no es válida. Inicia sesión nuevamente.");
-      } else if (estado === 403) {
-        setError("No tienes permisos para realizar esta compra.");
-      } else if (
-        err?.code === "ERR_NETWORK" ||
-        err?.code === "ECONNABORTED"
-      ) {
-        setError(
-          "No se pudo confirmar la respuesta del servidor. " +
-          "Verifica si el pedido fue registrado antes de reintentar."
-        );
-      } else {
-        setError(
-          err?.response?.data?.mensaje ||
-          err?.response?.data?.message ||
-          err?.response?.data?.error ||
-          "Ocurrió un error al confirmar tu pedido."
-        );
-      }
-    } finally {
-      solicitudEnCurso.current = false;
-      setProcesando(false);
-    }
-  };
 
   return (
     <PlantillaPublica>
@@ -77,8 +44,17 @@ export function PaginaCarrito() {
         totalProductos={totalProductos}
         totalPrecio={totalPrecio}
         compraExitosa={compraExitosa}
+        comprobante={comprobante}
+        medioPago={medioPago}
+        onCambiarMedioPago={setMedioPago}
         procesando={procesando}
         error={error}
+        mercadoPagoDisponible={mercadoPagoDisponible}
+        pagoPendiente={pagoPendiente}
+        checkoutUrl={checkoutUrl}
+        onConsultarPago={manejarConsultarPago}
+        onCancelarPago={manejarCancelarPago}
+        onReintentarPago={manejarReintentarPago}
         onActualizarCantidad={actualizarCantidad}
         onEliminar={eliminarDelCarrito}
         onVaciar={vaciarCarrito}
