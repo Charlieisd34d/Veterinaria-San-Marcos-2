@@ -119,7 +119,7 @@ El frontend lee el vencimiento `exp` del JWT para cerrar la sesión al expirar y
 
 La URL base de Axios termina en `/api`; los servicios usan rutas `/v1`. Autenticación, usuarios, catálogo, compras, solicitudes, reportes y productos críticos se consultan en el backend. Productos y categorías se leen de la base del backend, por lo que el catálogo de una base vacía aparecerá vacío. Los productos previos de `localStorage` no se transfieren de forma automática.
 
-El frontend consulta y gestiona las citas en `/api/v1/solicitudes` y muestra los conflictos de cambio de estado (`409`). Las compras nuevas se registran en `/api/v1/compras`; el reporte administrativo consulta `/api/v1/reportes` y permite filtrar citas y compras por fecha. El inventario reportado siempre corresponde al estado actual, y los montos de compras son declarados por el cliente, no verificados.
+El frontend consulta y gestiona las citas en `/api/v1/solicitudes` y muestra los conflictos de cambio de estado (`409`). Las compras nuevas se registran en `/api/v1/compras`; el reporte administrativo consulta `/api/v1/reportes` y permite filtrar citas y compras por fecha. El inventario reportado siempre corresponde al estado actual, y los precios y totales de las compras nuevas se calculan en el backend.
 
 El historial clínico de mascotas se consulta en la API. Las fichas locales de clientes y los pedidos históricos previos siguen usando almacenamiento local; el reporte del backend incluye las compras registradas por `/api/v1/compras`. Los mensajes del formulario de contacto también se conservan localmente.
 
@@ -130,7 +130,7 @@ El historial clínico de mascotas se consulta en la API. Las fichas locales de c
 | `admin_autenticado` | JWT y perfil mínimo de sesión | Mantiene la sesión del navegador; las rutas protegidas revalidan el usuario con `/api/v1/auth/me`. |
 | `carrito_san_marcos` | Carrito pendiente | Estado temporal del usuario antes de confirmar la compra en el backend. |
 | `clientes` | Fichas locales de clientes | Se conserva temporalmente: el backend no tiene endpoints para las fichas locales de clientes. |
-| `solicitudes` | Pedidos históricos locales | Se conserva temporalmente: el backend acepta compras nuevas, pero no ofrece listado ni detalle de compras. Las citas nuevas sí se consultan desde `/api/v1/solicitudes`. |
+| `solicitudes` | Pedidos históricos locales | Se conserva temporalmente: los pedidos históricos locales son independientes del historial de compras nuevas, disponible en la API. Las citas nuevas sí se consultan desde `/api/v1/solicitudes`. |
 | `mensajes_contacto_veterinaria` | Mensajes del formulario de contacto | Se conserva temporalmente porque el backend no tiene un endpoint de contacto. |
 
 Las cuentas, el catálogo, las categorías, las citas y las compras nuevas se persisten en el backend; no se guardan como registros locales. Las tres claves temporales (`clientes`, `solicitudes` y `mensajes_contacto_veterinaria`) podrán retirarse al implementar los endpoints correspondientes.
@@ -260,7 +260,7 @@ Desde la raíz del frontend y con las dependencias instaladas:
 npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Abre `http://127.0.0.1:5173`. El valor de `VITE_API_URL` termina en `/api`; los servicios usan el cliente Axios existente y agregan rutas `/v1`. Reinicia Vite después de cambiar la variable. Prueba el catálogo con `GET http://localhost:8080/api/v1/servicios`. La API documenta los contratos en `http://localhost:8080/swagger-ui/index.html` y `/v3/api-docs`. El README del backend describe el arranque local, las variables y las migraciones V9–V14 que requieren citas y clínica.
+Abre `http://127.0.0.1:5173`. El valor de `VITE_API_URL` termina en `/api`; los servicios usan el cliente Axios existente y agregan rutas `/v1`. Reinicia Vite después de cambiar la variable. Prueba el catálogo con `GET http://localhost:8080/api/v1/servicios`. La API documenta los contratos en `http://localhost:8080/swagger-ui/index.html` y `/v3/api-docs`. El README del backend describe el arranque local, las variables y las migraciones V9–V14 de citas y clínica, y V15–V19 de la integración EFT posterior.
 
 ### Flujos y permisos
 
@@ -285,3 +285,36 @@ npm.cmd run build
 Se aprobaron 14 pruebas de esos dos archivos y la compilación de Vite. El E2E local usó tres roles sintéticos, API real y navegador en anchos de 360, 768 y 1280 px. Cubrió contacto, blogs, catálogo, mascotas, agenda, comprobantes, clínica, avisos y permisos. La comprobación externa posterior verificó teselas OpenStreetMap y apertura del enlace de indicaciones en Google Maps.
 
 El formulario de contacto guarda los mensajes en `localStorage` del navegador y no envía correos. Las teselas y las indicaciones dependen de servicios públicos externos. La dirección del mapa es una referencia académica. El informe E2E se limita a las funcionalidades descritas y probadas en esta sección.
+
+
+## 11. Mercado Pago y carrito (ambiente de pruebas)
+
+Con ambos repositorios actualizados desde main, configura el backend según su README y usa una base de datos dedicada a pruebas. Conserva la URL de Axios existente en `.env.local` y agrega:
+
+```dotenv
+VITE_MERCADO_PAGO_ENABLED=true
+```
+
+En Ubuntu también puedes ejecutar `VITE_MERCADO_PAGO_ENABLED=true npm run dev`. Reinicia Vite tras cambiar variables; para un despliegue compilado, configura la variable antes de `npm run build`. La opción está deshabilitada por defecto. No coloques el Access Token de Mercado Pago en el frontend.
+
+### Arquitectura y contratos
+
+`PaginaCarrito.jsx` delega en `useCompra.js`, que utiliza `useMercadoPago.js`. Los hooks consumen `compraService.js`, que utiliza la instancia Axios de `api.js` con URL base terminada en /api y JWT Bearer. Los componentes de Atomic Design presentan el estado y reciben callbacks. CarritoContext conserva el carrito local y descuenta las cantidades pagadas tras la confirmación del servidor.
+
+| Método | Ruta relativa a /api | Operación |
+| --- | --- | --- |
+| POST | /v1/compras/mercado-pago | Crear orden |
+| GET | /v1/compras/mercado-pago/{compraId} | Consultar pago |
+| POST | /v1/compras/mercado-pago/{compraId}/cancelar | Cancelar pago pendiente |
+| GET | /v1/compras/mis-compras | Historial propio |
+| GET | /v1/compras/{id} | Detalle propio |
+
+### Demostración
+
+1. Inicia sesión como CLIENTE, agrega productos y selecciona Mercado Pago.
+2. Continúa la compra y abre Pagar con Mercado Pago. El carrito se conserva mientras el pago está pendiente.
+3. Usa exclusivamente la cuenta de comprador de prueba, distinta de la cuenta vendedora. Solicita las credenciales al responsable por un canal privado.
+4. Tarjeta simulada Mastercard: 5416 7526 0258 2580, titular APRO, vencimiento 11/30, CVV 123, documento 123456789 (Otro si corresponde), una cuota.
+5. Regresa al carrito y pulsa Verificar estado del pago. Comprueba PAGADO, el total oficial y el historial en Mis compras. Si cancelas antes de pagar, el carrito se conserva y el backend libera el stock al confirmar la cancelación.
+
+La API valida sesión, propiedad, cantidades, stock y precio oficial. La clave de solicitud permite reintentos de la misma compra. No se considera pagada una orden solo por regresar del checkout. Swagger: /swagger-ui/index.html en el backend. Ejecuta `npm test` y `npm run build`. Antes del merge se registraron 237 pruebas aprobadas y un fallo esperado, además de una compra simulada de $7.800. La ejecución posterior al merge debe verificarse. No usar pagos reales; quedan pendientes mejoras de concurrencia entre pestañas y notificaciones webhook para producción.
