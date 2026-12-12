@@ -59,13 +59,15 @@ npm install
 Para el entorno local EFT, sigue la sección [Ejecución local](#ejecución-local). Para reproducir la configuración de despliegue documentada por el equipo, inicia primero el backend Spring Boot de la rama [main](https://github.com/DavidMiranda816/Caso-DSY1104-Fullstack-Veterinaria-San-Marco-Backend/tree/main).
 El frontend usa una instancia de Axios con `VITE_API_URL` como URL base, siguiendo el [ejemplo de clase](https://github.com/ProfeMike-sudo/dsy1104-productos-react-axios#ejecutar-en-ubuntu-ec2).
 
-En la raíz del frontend, crea `.env.local` si aún no existe. Define la dirección de Spring Boot que puedas alcanzar desde tu navegador, con `/api` al final:
+En la raíz del frontend, crea `.env.local` (recomendado) o `.env`. Define la dirección de Spring Boot que puedas alcanzar desde tu navegador, con `/api` al final:
 
 ```dotenv
 VITE_API_URL=http://IP_PUBLICA_BACKEND:8080/api
 ```
 
 Si reenvías el puerto de Spring Boot a tu computador mediante SSH, usa `http://localhost:8080/api` o el puerto local que hayas asignado. Si abres el frontend por HTTPS, usa una URL HTTPS para la API.
+
+Esta variable solo configura la URL de la API en el frontend. No pongas credenciales de MySQL aquí: el backend Spring Boot se configura por separado en su propio repositorio.
 
 En el backend, habilita CORS en Spring Security para el origen exacto desde el que abres el frontend, por ejemplo `http://localhost:5173` si usas un puerto reenviado. La configuración debe permitir `GET`, `POST`, `PUT`, `PATCH`, `DELETE` y las cabeceras `Content-Type` y `Authorization`. Si usas la IP pública de EC2, permite el acceso al puerto `8080` desde la IP pública de tu computador.
 
