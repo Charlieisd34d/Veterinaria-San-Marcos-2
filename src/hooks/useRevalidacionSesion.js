@@ -1,13 +1,33 @@
-import { useEffect, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useRef, useState } from "react";
 import { consultarSesion } from "../services/authService";
 import { obtenerSesion, guardarSesion } from "../utils/autenticacion";
 
-export function useRevalidacionSesion(token, ruta) {
-  const [respuesta, setRespuesta] = useState(null);
+const ContextoVerificacionesSesion = createContext(null);
+
+export function ProveedorVerificacionesSesion({ children }) {
+  const verificaciones = useRef(new Map());
+  return createElement(
+    ContextoVerificacionesSesion.Provider,
+    { value: verificaciones.current },
+    children
+  );
+}
+
+export function useRevalidacionSesion(token) {
+  const sesionesVerificadas = useContext(ContextoVerificacionesSesion) ?? new Map();
+  const [respuesta, setRespuesta] = useState(() =>
+    token && sesionesVerificadas.has(token)
+      ? { token, intento: 0, usuario: sesionesVerificadas.get(token) }
+      : null
+  );
   const [intento, setIntento] = useState(0);
 
   useEffect(() => {
     if (!token) return;
+    if (intento === 0 && sesionesVerificadas.has(token)) {
+      setRespuesta({ token, intento, usuario: sesionesVerificadas.get(token) });
+      return;
+    }
     const peticion = new AbortController();
 
     async function revalidar() {
@@ -17,10 +37,11 @@ export function useRevalidacionSesion(token, ruta) {
         if (peticion.signal.aborted || vigente?.token !== token) return;
         if (!usuario?.rol) throw new Error("Respuesta de sesión incompleta.");
         guardarSesion({ token, usuario });
-        setRespuesta({ token, ruta, intento, usuario });
+        sesionesVerificadas.set(token, usuario);
+        setRespuesta({ token, intento, usuario });
       } catch (fallo) {
         if (peticion.signal.aborted) return;
-        setRespuesta({ token, ruta, intento, error: fallo.response?.status === 403
+        setRespuesta({ token, intento, error: fallo.response?.status === 403
           ? "Tu cuenta no tiene permiso para acceder."
           : "No se pudo verificar tu sesión." });
       }
@@ -28,8 +49,8 @@ export function useRevalidacionSesion(token, ruta) {
 
     revalidar();
     return () => peticion.abort();
-  }, [token, ruta, intento]);
+  }, [token, intento]);
 
-  const actual = respuesta?.token === token && respuesta?.ruta === ruta && respuesta?.intento === intento;
+  const actual = respuesta?.token === token && respuesta?.intento === intento;
   return { respuesta: actual ? respuesta : null, reintentar: () => setIntento((valor) => valor + 1) };
 }

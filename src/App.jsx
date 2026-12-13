@@ -31,14 +31,14 @@ import PaginaMisMascotas from "./pages/PaginaMisMascotas";
 import PaginaHistorialClinico from "./pages/PaginaHistorialClinico";
 import PaginaGestionClinica from "./pages/PaginaGestionClinica";
 import PaginaAvisosVacunacion from "./pages/PaginaAvisosVacunacion";
-import { useRevalidacionSesion } from "./hooks/useRevalidacionSesion";
+import { ProveedorVerificacionesSesion, useRevalidacionSesion } from "./hooks/useRevalidacionSesion";
 import { useSesion, useVencimientoSesion } from "./hooks/useSesion";
 import { ROLES, ROLES_GESTION_CITAS, tieneRol } from "./utils/permisos";
 
 function RutaProtegida({ children, roles }) {
   const sesion = useSesion();
-  const { pathname, search, key } = useLocation();
-  const { respuesta, reintentar } = useRevalidacionSesion(sesion?.token, key);
+  const { pathname, search } = useLocation();
+  const { respuesta, reintentar } = useRevalidacionSesion(sesion?.token);
   const regresar = pathname === "/reservar-cita" ? pathname + search : pathname;
   if (!sesion) return <Navigate to="/iniciar-sesion" state={{ regresar }} replace />;
   if (!respuesta) return <p className="container py-5" role="status">Verificando sesión…</p>;
@@ -85,10 +85,11 @@ function App() {
   useVencimientoSesion();
 
   return (
-    <CarritoProvider>
-      <ClientesProvider>
-        <SolicitudesProvider>
-          <BrowserRouter>
+    <ProveedorVerificacionesSesion>
+      <CarritoProvider>
+        <ClientesProvider>
+          <SolicitudesProvider>
+            <BrowserRouter>
             <Routes>
               <Route path="/" element={<PaginaInicio />} />
               <Route path="/servicios" element={<PaginaServicios />} />
@@ -128,11 +129,12 @@ function App() {
           </Route>
 
           <Route path="*" element={<PaginaNoEncontrada />} />
-        </Routes>
-      </BrowserRouter>
-        </SolicitudesProvider>
-      </ClientesProvider>
-    </CarritoProvider>
+            </Routes>
+            </BrowserRouter>
+          </SolicitudesProvider>
+        </ClientesProvider>
+      </CarritoProvider>
+    </ProveedorVerificacionesSesion>
   );
 }
 

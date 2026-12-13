@@ -49,14 +49,15 @@ it("requiere iniciar sesión para gestionar productos", () => {
   expect(screen.getByRole("heading", { name: "Iniciar sesión" })).toBeInTheDocument();
 });
 
-it("conserva la barra lateral al cambiar de módulo mientras revalida la sesión", async () => {
+it("conserva la barra lateral al cambiar de módulo sin revalidar la sesión de nuevo", async () => {
   const usuario = { id: 1, rol: "ADMIN" };
   guardarSesion({ token, usuario });
   let consultasSesion = 0;
-  let confirmarSesion;
-  const revalidacion = new Promise((resolver) => { confirmarSesion = resolver; });
   restaurarApi = simularApi(({ url }) => {
-    if (url === "/v1/auth/me") return ++consultasSesion === 1 ? usuario : revalidacion;
+    if (url === "/v1/auth/me") {
+      consultasSesion++;
+      return usuario;
+    }
     if (url === "/v1/categorias") return [{ id: 1, nombre: "Accesorios" }];
   });
 
@@ -66,14 +67,9 @@ it("conserva la barra lateral al cambiar de módulo mientras revalida la sesión
   fireEvent.click(within(barraLateral).getByRole("button", { name: "Categorías" }));
 
   expect(window.location.pathname).toBe("/admin/categorias");
-  expect(screen.getByText("Verificando sesión…")).toBeInTheDocument();
-  expect(screen.getByRole("complementary")).toBe(barraLateral);
-  expect(screen.queryByText("Accesorios")).not.toBeInTheDocument();
-
-  confirmarSesion(usuario);
   expect(await screen.findByText("Accesorios")).toBeInTheDocument();
   expect(screen.getByRole("complementary")).toBe(barraLateral);
-  expect(consultasSesion).toBe(2);
+  expect(consultasSesion).toBe(1);
 });
 
 it("revalida el rol vigente y permite que Recepcionista consulte el catálogo", async () => {

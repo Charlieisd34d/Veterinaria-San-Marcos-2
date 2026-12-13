@@ -2,7 +2,7 @@ import axios from "axios";
 import { cerrarSesion, obtenerToken } from "../utils/autenticacion";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:8080/api",
+  baseURL: import.meta.env.VITE_API_URL || "http://54.211.12.168:8080/api",
   headers: {
     "Content-Type": "application/json",
   },
