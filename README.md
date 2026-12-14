@@ -242,11 +242,15 @@ El sistema de Veterinaria San Marcos se integra con tecnologías de software que
 
 - La carpeta `coverage/` se ignora en Git para no enviarse al repositorio.
 
-## 9. Material complementario
+## 9. Documentación técnica del proyecto
 
-- Documentación adicional del proyecto: https://drive.google.com/drive/folders/1oSNjotZyatbSU6T7p3fspve0Uem-BSEX?usp=drive_link
+- Documentación del proyecto: https://drive.google.com/drive/folders/1oSNjotZyatbSU6T7p3fspve0Uem-BSEX?usp=drive_link
 
-## 10. Funcionalidades EFT y validación local
+## 10. Video presentacion del proyecto 
+
+- video presentacion de los integrantes: https://drive.google.com/drive/folders/1cAyYLTVNwv6xSEQ1n-VxNnQa6wR9nnEY?usp=drive_link
+
+## 11. Funcionalidades EFT y validación local
 
 ### Ejecución local
 
